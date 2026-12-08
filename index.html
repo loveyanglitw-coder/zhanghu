@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="帳戶紀錄簿"><meta name="theme-color" content="#0f5c4d">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="帳務記錄簿"><meta name="theme-color" content="#0f5c4d">
 <link rel="manifest" href="manifest.json">
-<title>帳戶紀錄簿</title>
+<title>帳務記錄簿</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -147,7 +147,7 @@ input.autod{background:#e6f6f6;transition:background .3s}
 </head>
 <body>
 <div class="status" id="status"></div>
-<main id="app"><div class="hero"><div class="wrap"><h1>帳戶紀錄簿</h1><div class="lbl">載入中…</div></div></div></main>
+<main id="app"><div class="hero"><div class="wrap"><h1>帳務記錄簿</h1><div class="lbl">載入中…</div></div></div></main>
 
 <button class="fab" id="fab" aria-label="記一筆">+</button>
 <nav id="nav">
@@ -613,14 +613,14 @@ function ledgerSheets(){const KN={in:'收入',out:'支出',xfer:'轉帳',buy:'�
   if(H.length)sh.splice(2,0,{name:'投資庫存',rows:hd,widths:[14,8,28,12,14,12,12]});return sh}
 async function xlsxExport(){const dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}};
   const d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
-  const name=('帳戶紀錄簿_'+(book()?.name||'帳本')+'_'+ds+'.xlsx').replace(/[\\/:*?"<>|]/g,'_');
+  const name=('帳務記錄簿_'+(book()?.name||'帳本')+'_'+ds+'.xlsx').replace(/[\\/:*?"<>|]/g,'_');
   try{const r=await dl.save({filename:name,data:buildXlsx(ledgerSheets())});if(r?.status==='saved')toast('已匯出 Excel')}
   catch(e){const c=e?.code;if(c==='declined')return;toast(c==='host_unavailable'?'這個 App 版本無法存檔，請改用瀏覽器或電腦開啟':c==='rate_limited'?'請稍候再試一次':'匯出失敗，請再試一次');console.error(e)}}
-async function doExport(){const data=JSON.stringify({app:'帳戶紀錄簿',v:2,book:book()?.name,accounts:A,txns:T,settings:S});
+async function doExport(){const data=JSON.stringify({app:'帳務記錄簿',v:2,book:book()?.name,accounts:A,txns:T,settings:S});
   try{await navigator.clipboard.writeText(data);toast('備份已複製，貼到記事本保存')}catch{open(`<h3>複製備份<button class="ib" data-act="close" aria-label="關閉">×</button></h3><p class="note">請全選下方文字複製保存。</p><textarea rows="10" readonly>${esc(data)}</textarea>`)}}
 function importForm(){open(`<h3>貼上還原<button class="ib" data-act="close" aria-label="關閉">×</button></h3><p class="note">還原到目前帳本「${esc(book()?.name||'')}」。相同編號的資料會被覆蓋，其他資料不變。</p><textarea id="imp" rows="10"></textarea><div class="acts"><button class="btn" data-act="doimport">開始還原</button></div>`)}
 async function doImport(){let j;try{j=JSON.parse($('#imp').value)}catch{return toast('格式不對')}
-  if(!j||!Array.isArray(j.accounts)||!Array.isArray(j.txns))return toast('不是帳戶紀錄簿的備份');close();
+  if(!j||!Array.isArray(j.accounts)||!Array.isArray(j.txns))return toast('不是帳務記錄簿的備份');close();
   const ok=/^[A-Za-z0-9_\-.~:@+]{1,100}$/;let n=0;const items=[...j.accounts.map(x=>['accounts',x]),...j.txns.map(x=>['txns',x])];
   for(const[c,x]of items){if(!x||!ok.test(String(x.id))||x.id==='.'||x.id==='..')continue;const{id,...d}=x;
     try{await C(c).doc(String(id)).set(d);n++}catch(e){await sleep(1500);try{await C(c).doc(String(id)).set(d);n++}catch{}}
@@ -631,7 +631,7 @@ async function doImport(){let j;try{j=JSON.parse($('#imp').value)}catch{return t
 
 document.addEventListener('change',async e=>{if(e.target.id!=='fullfile'||!e.target.files[0])return;
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch{return toast('檔案格式不對')}
-  if(!j||!j.full||!Array.isArray(j.books))return toast('這不是帳戶紀錄簿的搬家檔');
+  if(!j||!j.full||!Array.isArray(j.books))return toast('這不是帳務記錄簿的搬家檔');
   const n=j.books.reduce((k,b)=>k+(b.txns||[]).length,0);
   confirmBox(`要匯入 ${j.books.length} 本帳本、${n} 筆紀錄嗎？相同編號的資料會被覆蓋，其他資料不變。`,()=>fullImport(j),'匯入')});
 async function fullImport(j){const ok=/^[A-Za-z0-9_\-.~:@+]{1,100}$/,fs=firebase.firestore();let ops=[];
@@ -771,7 +771,7 @@ let FBA=null,ME=null;
 const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load '+src));document.head.appendChild(s)});
 const AUTH_ERR={'auth/invalid-email':'Email 格式不正確','auth/user-not-found':'找不到這個帳號，第一次使用請按「註冊新帳號」','auth/wrong-password':'Email 或密碼不正確','auth/invalid-credential':'Email 或密碼不正確；第一次使用請按「註冊新帳號」','auth/invalid-login-credentials':'Email 或密碼不正確；第一次使用請按「註冊新帳號」','auth/email-already-in-use':'這個 Email 已經註冊過了，請直接按「登入」','auth/weak-password':'密碼至少要 6 個字','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'網路連線失敗，請檢查網路','auth/operation-not-allowed':'這個登入方式尚未開啟，請聯絡分享者'};
 function loginView(msg){$('#fab').style.display='none';
-  $('#app').innerHTML=`<div class="hero"><div class="wrap"><h1>帳戶紀錄簿</h1><div class="lbl">記錄每個帳戶的餘額與收支</div></div></div>
+  $('#app').innerHTML=`<div class="hero"><div class="wrap"><h1>帳務記錄簿</h1><div class="lbl">記錄每個帳戶的餘額與收支</div></div></div>
   <div class="wrap"><div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px;max-width:420px;margin:0 auto">
    <label class="f" for="lg-email">Email</label><input id="lg-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
    <label class="f" for="lg-pw">密碼（至少 6 個字）</label><input id="lg-pw" type="password" autocomplete="current-password">
