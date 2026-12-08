@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="帳務記錄簿"><meta name="theme-color" content="#0f5c4d">
 <link rel="manifest" href="manifest.json">
+<script src="firebase-config.js"></script>
 <title>帳務記錄簿</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -766,13 +767,15 @@ function localDB(){const KEY='zhb-local-v1';let st={};try{st=JSON.parse(localSto
     return{path:p,doc:id=>dref(p+'/'+(id||(Date.now().toString(36)+Math.random().toString(36).slice(2,10)))),async get(){const docs=list();return{docs,empty:!docs.length,size:docs.length,metadata:meta}},
       onSnapshot(n){const f=()=>{const docs=list();n({docs,empty:!docs.length,size:docs.length,metadata:meta})};subs.add(f);f();return()=>subs.delete(f)}}};
   return{collection:col,doc:dref}}
-const FB_CFG={apiKey:"AIzaSyD8jrIpp1xJAU35mYmXebnac9kRJYxmW48",authDomain:"wenwencun-faca5.firebaseapp.com",projectId:"wenwencun-faca5",storageBucket:"wenwencun-faca5.firebasestorage.app",messagingSenderId:"765354099765",appId:"1:765354099765:web:cfa76239b7dcd1c0fa9d7c"};
+const FB_CFG=window.FIREBASE_CONFIG;
+const EDITION=window.APP_EDITION==='personal'?'personal':'public';const OWNERS=(window.OWNER_EMAILS||[]).map(x=>String(x).toLowerCase());
+if(EDITION==='personal')document.title='帳務記錄簿・個人版';
 let FBA=null,ME=null;
 const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load '+src));document.head.appendChild(s)});
 function connMsg(e){const c=e&&e.code||'';return c==='permission-denied'?'資料庫拒絕讀取（permission-denied）：Firestore 規則可能沒有發布成功':c==='unavailable'?'目前連不上資料庫，請檢查網路後重新整理':'資料連線中斷（'+(c||(e&&e.message)||'未知錯誤')+'），請重新整理頁面'}
 const AUTH_ERR={'auth/invalid-email':'Email 格式不正確','auth/user-not-found':'找不到這個帳號，第一次使用請按「註冊新帳號」','auth/wrong-password':'Email 或密碼不正確','auth/invalid-credential':'Email 或密碼不正確；第一次使用請按「註冊新帳號」','auth/invalid-login-credentials':'Email 或密碼不正確；第一次使用請按「註冊新帳號」','auth/email-already-in-use':'這個 Email 已經註冊過了，請直接按「登入」','auth/weak-password':'密碼至少要 6 個字','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'網路連線失敗，請檢查網路','auth/operation-not-allowed':'這個登入方式尚未開啟，請聯絡分享者'};
 function loginView(msg){$('#fab').style.display='none';
-  $('#app').innerHTML=`<div class="hero"><div class="wrap"><h1>帳務記錄簿</h1><div class="lbl">記錄每個帳戶的餘額與收支</div></div></div>
+  $('#app').innerHTML=`<div class="hero"><div class="wrap"><h1>帳務記錄簿${EDITION==='personal'?'・個人版':''}</h1><div class="lbl">${EDITION==='personal'?'個人版只限擁有者登入':'記錄每個帳戶的餘額與收支'}</div></div></div>
   <div class="wrap"><div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px;max-width:420px;margin:0 auto">
    <label class="f" for="lg-email">Email</label><input id="lg-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
    <label class="f" for="lg-pw">密碼（至少 6 個字）</label><input id="lg-pw" type="password" autocomplete="current-password">
@@ -792,8 +795,9 @@ async function start(){
   firebase.initializeApp(FB_CFG);FBA=firebase.auth();
   const u=await new Promise(ok=>{const off=FBA.onAuthStateChanged(x=>{off();ok(x)})});
   FBA.onAuthStateChanged(x=>{if((x&&x.uid)!==(u&&u.uid))location.reload()});
-  if(!u){loginView();return}
-  ME=u;db=firebase.firestore();ROOT='ledger/'+u.uid+'/';$('#fab').style.display='';
+  if(!u){let m='';try{m=sessionStorage.getItem('lgmsg')||'';sessionStorage.removeItem('lgmsg')}catch{}loginView(m);return}
+  if(EDITION==='personal'&&OWNERS.length&&!OWNERS.includes(String(u.email||'').toLowerCase())){try{sessionStorage.setItem('lgmsg','這個 Email 不能使用個人版，個人版只限擁有者登入')}catch{}await FBA.signOut();loginView('個人版只限擁有者登入');return}
+  ME=u;db=firebase.firestore();ROOT=(EDITION==='personal'?'ledgerMe/':'ledger/')+u.uid+'/';$('#fab').style.display='';
   const bt=setTimeout(()=>{if(!booksLoaded)status('暫時連不到資料，請稍後再試')},10000);
   db.collection(ROOT+'books').onSnapshot(async s=>{B=s.docs.map(d=>({id:d.id,...d.data()}));
     if(s.metadata.fromCache&&!B.length)return;
