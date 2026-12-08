@@ -374,7 +374,7 @@ function vSettings(){
   <h2>定期收支提醒 <button class="btn ghost" data-act="rcedit" data-key="" style="min-height:40px">＋ 新增</button></h2><div class="card">${recurDesc()}</div>
   ${catEditor('outCats','支出分類')}${catEditor('inCats','收入分類')}
   ${xlCard()}<h2>帳號</h2><div class="card" style="padding:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="note" style="margin:0">已登入：${esc(ME?.email||'')}</span><button class="btn ghost" data-act="logout">登出</button></div><h2>備份</h2><div class="card" style="padding:14px"><p class="note" style="margin-top:0">${LOCAL?'<b>資料只存在這台裝置</b>，換手機前請先匯出 Excel 或複製備份，到新手機打開後用「貼上還原」。':'資料存在雲端，換手機用同一組 Email 登入就在。'}</p><p class="note">「匯出 Excel」會把這本帳本的收支明細、帳戶餘額、投資庫存和每月統計存成 Excel 檔，不用 Claude 也打得開。「複製備份」是給這個 App 還原用的文字，可以貼上還原到目前帳本（相同編號會覆蓋，其他不變）。</p>
-  <div class="acts" style="margin-top:8px"><button class="btn" data-act="xlsx">匯出 Excel</button><button class="btn ghost" data-act="export">複製備份</button><button class="btn ghost" data-act="import">貼上還原</button></div></div></div>`}
+  <div class="acts" style="margin-top:8px"><button class="btn" data-act="xlsx">匯出 Excel</button><button class="btn ghost" data-act="export">複製備份</button><button class="btn ghost" data-act="fullimp">匯入搬家檔</button><input type="file" id="fullfile" accept=".json,application/json" style="display:none"><button class="btn ghost" data-act="import">貼上還原</button></div></div></div>`}
 
 function render(){
   if(!bid)return;
@@ -628,6 +628,21 @@ async function doImport(){let j;try{j=JSON.parse($('#imp').value)}catch{return t
   if(j.settings&&Array.isArray(j.settings.outCats)){S={outCats:j.settings.outCats.map(String),inCats:(j.settings.inCats||DEF.inCats).map(String)};await saveCats()}
   status('');toast('已還原 '+n+' 筆')}
 
+
+document.addEventListener('change',async e=>{if(e.target.id!=='fullfile'||!e.target.files[0])return;
+  let j;try{j=JSON.parse(await e.target.files[0].text())}catch{return toast('檔案格式不對')}
+  if(!j||!j.full||!Array.isArray(j.books))return toast('這不是帳戶紀錄簿的搬家檔');
+  const n=j.books.reduce((k,b)=>k+(b.txns||[]).length,0);
+  confirmBox(`要匯入 ${j.books.length} 本帳本、${n} 筆紀錄嗎？相同編號的資料會被覆蓋，其他資料不變。`,()=>fullImport(j),'匯入')});
+async function fullImport(j){const ok=/^[A-Za-z0-9_\-.~:@+]{1,100}$/,fs=firebase.firestore();let ops=[];
+  const put=(path,d)=>ops.push([path,d]);
+  for(const b of j.books){if(!ok.test(String(b.id)))continue;const base=ROOT+'books/'+b.id;
+    put(base,{name:String(b.name||'帳本'),order:+b.order||0});
+    for(const c of ['accounts','txns'])for(const x of (b[c]||[])){if(!x||!ok.test(String(x.id))||x.id==='.'||x.id==='..')continue;const{id,...d}=x;put(base+'/'+c+'/'+id,d)}
+    if(b.settings)put(base+'/settings/main',b.settings)}
+  let done=0;try{for(let i=0;i<ops.length;i+=400){const bt=fs.batch();ops.slice(i,i+400).forEach(([p,d])=>bt.set(fs.doc(p),d));await bt.commit();done=Math.min(i+400,ops.length);status('匯入中… '+done+' / '+ops.length)}
+    status('');toast('匯入完成：'+j.books.length+' 本帳本')}
+  catch(e){console.error(e);status('');toast('匯入中斷（已完成 '+done+' 筆），請再匯入一次')}}
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   if(e.target.id==='sheet')return close();
@@ -675,6 +690,7 @@ document.addEventListener('click',async e=>{
     case 'delacct':{const id=G.id;confirmBox('刪除帳戶「'+G.name+'」？',()=>w(()=>C('accounts').doc(id).delete(),'已刪除'));break}
     case 'ok':{const f=st.ok;close();if(f)await f();break}
     case 'export':doExport();break;
+    case 'fullimp':$('#fullfile').value='';$('#fullfile').click();break;
     case 'logout':confirmBox('確定要登出嗎？資料會留在你的帳號裡，下次登入就在。',async()=>{await FBA.signOut();location.reload()},'登出');break;
     case 'xlsx':xlsxExport();break;
     case 'rcedit':recurForm(b.dataset.key);break;
