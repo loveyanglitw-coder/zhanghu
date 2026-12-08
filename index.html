@@ -744,7 +744,7 @@ window.addEventListener('hashchange',route);
 function useBook(id){if(id===bid)return;unsub.forEach(u=>u());unsub=[];bid=id;ls.set('zh-book',id);A=[];T=[];PD=[];S={...DEF};ready={a:false,t:false};filt='all';render();
   const timer=setTimeout(()=>status('暫時連不到資料，顯示的內容可能不是最新'),10000);
   const done=()=>{if(ready.a&&ready.t){clearTimeout(timer);status('')}};
-  const err=e=>{clearTimeout(timer);status('資料連線中斷，請重新整理頁面');console.error(e)};
+  const err=e=>{clearTimeout(timer);status(connMsg(e));console.error(e)};
   const upd=()=>{if(!isOpen())render();else st.dirty=true};
   unsub.push(C('accounts').onSnapshot(s=>{if(bid!==id)return;A=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)ready.a=true;done();upd()},err));
   unsub.push(C('txns').onSnapshot(s=>{if(bid!==id)return;T=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)ready.t=true;done();upd()},err));
@@ -769,6 +769,7 @@ function localDB(){const KEY='zhb-local-v1';let st={};try{st=JSON.parse(localSto
 const FB_CFG={apiKey:"AIzaSyD8jrIpp1xJAU35mYmXebnac9kRJYxmW48",authDomain:"wenwencun-faca5.firebaseapp.com",projectId:"wenwencun-faca5",storageBucket:"wenwencun-faca5.firebasestorage.app",messagingSenderId:"765354099765",appId:"1:765354099765:web:cfa76239b7dcd1c0fa9d7c"};
 let FBA=null,ME=null;
 const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load '+src));document.head.appendChild(s)});
+function connMsg(e){const c=e&&e.code||'';return c==='permission-denied'?'資料庫拒絕讀取（permission-denied）：Firestore 規則可能沒有發布成功':c==='unavailable'?'目前連不上資料庫，請檢查網路後重新整理':'資料連線中斷（'+(c||(e&&e.message)||'未知錯誤')+'），請重新整理頁面'}
 const AUTH_ERR={'auth/invalid-email':'Email 格式不正確','auth/user-not-found':'找不到這個帳號，第一次使用請按「註冊新帳號」','auth/wrong-password':'Email 或密碼不正確','auth/invalid-credential':'Email 或密碼不正確；第一次使用請按「註冊新帳號」','auth/invalid-login-credentials':'Email 或密碼不正確；第一次使用請按「註冊新帳號」','auth/email-already-in-use':'這個 Email 已經註冊過了，請直接按「登入」','auth/weak-password':'密碼至少要 6 個字','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'網路連線失敗，請檢查網路','auth/operation-not-allowed':'這個登入方式尚未開啟，請聯絡分享者'};
 function loginView(msg){$('#fab').style.display='none';
   $('#app').innerHTML=`<div class="hero"><div class="wrap"><h1>帳務記錄簿</h1><div class="lbl">記錄每個帳戶的餘額與收支</div></div></div>
@@ -799,7 +800,7 @@ async function start(){
     if(!booksLoaded){booksLoaded=true;clearTimeout(bt);status('');
       if(!B.length&&!s.metadata.fromCache){await w(()=>db.collection(ROOT+'books').doc('main').set({name:'我的帳本',order:0}));return}}
     if(!bid||!B.some(b=>b.id===bid)){const saved=ls.get('zh-book');const pick=B.find(b=>b.id===saved)||B.slice().sort((a,b)=>(a.order||0)-(b.order||0))[0];if(pick){bid=null;useBook(pick.id)}}
-    else if(!isOpen())render();else st.dirty=true},e=>{clearTimeout(bt);status('資料連線中斷，請重新整理頁面');console.error(e)});
+    else if(!isOpen())render();else st.dirty=true},e=>{clearTimeout(bt);status(connMsg(e));console.error(e)});
 }
 new MutationObserver(()=>{if(!isOpen()&&st.dirty){st.dirty=false;render()}}).observe($('#sheet'),{attributes:true});
 route();
