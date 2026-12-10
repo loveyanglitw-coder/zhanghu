@@ -64,7 +64,7 @@ select,input,textarea{font-size:16px;background:var(--card);border:1px solid var
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.warn{background:transparent;color:var(--coral);border:1px solid var(--coral)}
 .fab{position:fixed;right:max(16px,calc(50vw - 344px));bottom:88px;width:60px;height:60px;border-radius:50%;background:var(--coral);color:#fff;border:0;font-size:32px;line-height:1;box-shadow:0 6px 18px #0004;cursor:pointer;z-index:5}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
 nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;text-decoration:none;color:var(--mute);font-size:13px;gap:2px}
 nav a svg{width:22px;height:22px}nav a.on{color:var(--g2);font-weight:700}
 .sheet{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -158,6 +158,7 @@ input.autod{background:#e6f6f6;transition:background .3s}
   <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>總覽</a>
   <a href="#list" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg>明細</a>
   <a href="#report" data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>報表</a>
+  <a href="#loans" data-v="loans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4M16 3l-4 3-4-3"/></svg>借款</a>
   <a href="#settings" data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>設定</a>
 </nav>
 <div class="sheet" id="sheet"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
@@ -197,7 +198,7 @@ const asOf=t=>t.asset||'stock';
 const unitOf=(a,code)=>a==='fx'?code:AS[a].u;
 const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 
-let db=null,B=[],bid=null,A=[],T=[],PD=[],S={...DEF},ready={a:false,t:false,p:false},unsub=[],booksLoaded=false;
+let db=null,B=[],bid=null,A=[],T=[],PD=[],LN=[],S={...DEF},ready={a:false,t:false,p:false},unsub=[],booksLoaded=false;
 let view='home',month=ym,rmonth=ym,filt='all';
 const st={};
 let ROOT='';const P=()=>ROOT+'books/'+bid;
@@ -392,10 +393,10 @@ function vSettings(){
 
 function render(){
   if(!bid)return;
-  const v={home:vHome,list:vList,report:vReport,settings:vSettings}[view]||vHome;
+  const v={home:vHome,list:vList,report:vReport,loans:vLoans,settings:vSettings}[view]||vHome;
   $('#app').innerHTML=v();
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
-  $('#fab').style.display=db?'':'none';
+  $('#fab').style.display=db&&view!=='loans'?'':'none';
 }
 
 /* ---------- sheets ---------- */
@@ -652,8 +653,8 @@ document.addEventListener('change',async e=>{if(e.target.id!=='fullfile'||!e.tar
   confirmBox(`要匯入 ${j.books.length} 本帳本、${n} 筆紀錄嗎？相同編號的資料會被覆蓋，其他資料不變。`,()=>fullImport(j),'匯入')});
 async function fullExport(){status('準備備份檔…');try{const fs=firebase.firestore(),out={app:'帳務記錄簿',v:3,full:true,at:new Date().toISOString(),books:[]};
   const bs=await fs.collection(ROOT+'books').get();
-  for(const d of bs.docs){const base=ROOT+'books/'+d.id;const [a,t,st,pd]=await Promise.all([fs.collection(base+'/accounts').get(),fs.collection(base+'/txns').get(),fs.doc(base+'/settings/main').get(),fs.collection(base+'/pending').get()]);
-    out.books.push({id:d.id,...d.data(),accounts:a.docs.map(x=>({id:x.id,...x.data()})),txns:t.docs.map(x=>({id:x.id,...x.data()})),settings:st.exists?st.data():null,pending:pd.docs.map(x=>({id:x.id,...x.data()}))})}
+  for(const d of bs.docs){const base=ROOT+'books/'+d.id;const [a,t,st,pd,ln]=await Promise.all([fs.collection(base+'/accounts').get(),fs.collection(base+'/txns').get(),fs.doc(base+'/settings/main').get(),fs.collection(base+'/pending').get(),fs.collection(base+'/loans').get()]);
+    out.books.push({id:d.id,...d.data(),accounts:a.docs.map(x=>({id:x.id,...x.data()})),txns:t.docs.map(x=>({id:x.id,...x.data()})),settings:st.exists?st.data():null,pending:pd.docs.map(x=>({id:x.id,...x.data()})),loans:ln.docs.map(x=>({id:x.id,...x.data()}))})}
   const n=out.books.reduce((k,b)=>k+b.txns.length,0),name='帳務記錄簿-備份-'+today()+'.json';
   const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),f=new File([blob],name,{type:'application/json'});
   status('');
@@ -665,7 +666,7 @@ async function fullImport(j){const ok=/^[A-Za-z0-9_\-.~:@+]{1,100}$/,fs=firebase
   const put=(path,d)=>ops.push([path,d]);
   for(const b of j.books){if(!ok.test(String(b.id)))continue;const base=ROOT+'books/'+b.id;
     put(base,{name:String(b.name||'帳本'),order:+b.order||0});
-    for(const c of ['accounts','txns','pending'])for(const x of (b[c]||[])){if(!x||!ok.test(String(x.id))||x.id==='.'||x.id==='..')continue;const{id,...d}=x;put(base+'/'+c+'/'+id,d)}
+    for(const c of ['accounts','txns','pending','loans'])for(const x of (b[c]||[])){if(!x||!ok.test(String(x.id))||x.id==='.'||x.id==='..')continue;const{id,...d}=x;put(base+'/'+c+'/'+id,d)}
     if(b.settings)put(base+'/settings/main',b.settings)}
   let done=0;try{for(let i=0;i<ops.length;i+=400){const bt=fs.batch();ops.slice(i,i+400).forEach(([p,d])=>bt.set(fs.doc(p),d));await bt.commit();done=Math.min(i+400,ops.length);status('匯入中… '+done+' / '+ops.length)}
     status('');toast('匯入完成：'+j.books.length+' 本帳本')}
@@ -695,6 +696,79 @@ async function detectDivs(id){if(bid!==id||DIVDONE[id]||!ready.a||!ready.t||!rea
   if(!ops.length||bid!==id)return;
   try{const fs=firebase.firestore();for(let i=0;i<ops.length;i+=400){const b=fs.batch();for(const[pid,d,merge]of ops.slice(i,i+400)){const r=fs.doc(P()+'/pending/'+pid);merge?b.update(r,d):b.set(r,d)}await b.commit()}}
   catch(e){console.error('股利偵測寫入失敗',e);DIVDONE[id]=false}}
+
+/* ---------- 借款紀錄（獨立頁面，不影響帳戶餘額與收支） ---------- */
+const lnPaid=l=>(l.repays||[]).reduce((s,r)=>s+(+r.principal||0),0);
+const lnInt=l=>(l.repays||[]).reduce((s,r)=>s+(+r.interest||0),0);
+const lnLeft=l=>Math.max(0,(+l.principal||0)-lnPaid(l));
+const lnPmt=l=>{const P=lnLeft(l),n=+l.term||0,r=(+l.rate||0)/1200;if(!(P>0)||!(n>0))return 0;const k=n-(l.repays||[]).filter(x=>+x.principal>0).length;const m=Math.max(1,k);return r>0?Math.round(P*r/(1-Math.pow(1+r,-m))):Math.round(P/m)};
+const lnMonthInt=l=>Math.round(lnLeft(l)*(+l.rate||0)/1200);
+function vLoans(){const act=LN.filter(l=>!l.closed),done=LN.filter(l=>l.closed);
+  const bor=act.filter(l=>l.dir!=='lend'),lend=act.filter(l=>l.dir==='lend');
+  const sum=(l,f)=>l.reduce((s,x)=>s+f(x),0);
+  const card=l=>{const left=lnLeft(l),P=+l.principal||0,pct=P?Math.min(100,Math.round(lnPaid(l)/P*100)):0,last=(l.repays||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+    return `<div class="hold" data-ln="open:${esc(l.id)}" style="cursor:pointer"><b>${esc(l.name)}${l.closed?'（已結清）':''}</b><b class="r num">${esc(fmt(left))}</b>
+    <span>${esc([l.dir==='lend'?'借出給 '+(l.lender||''):(l.lender||''),l.rate?'年利率 '+l.rate+'%':'',l.start?'起 '+l.start:''].filter(Boolean).join('・'))}</span><span class="r">剩餘${l.dir==='lend'?'待收':'本金'}</span>
+    <div style="grid-column:1/-1;height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--g2)"></div></div>
+    <span style="grid-column:1/-1">已還 ${esc(fmt(lnPaid(l)))} / ${esc(fmt(P))}（${pct}%）・已付利息 ${esc(fmt(lnInt(l)))}${last?'・最近還款 '+esc(last.date):''}</span></div>`};
+  return `<div class="wrap"><h2>借款紀錄 <button class="btn ghost" data-ln="new" style="min-height:40px">＋ 新增借款</button></h2>
+  <p class="note" style="margin-top:0">只是記錄借款與還款，不會影響帳戶餘額和收支報表。</p>
+  ${act.length?`<div class="card" style="padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div><div class="note" style="margin:0">借入剩餘本金</div><b class="num" style="font-size:20px">${esc(fmt(sum(bor,lnLeft)))}</b></div>
+    <div><div class="note" style="margin:0">每月預估應繳</div><b class="num" style="font-size:20px">${esc(fmt(sum(bor,l=>lnPmt(l)||lnMonthInt(l))))}</b></div>
+    ${lend.length?`<div><div class="note" style="margin:0">借出待收</div><b class="num" style="font-size:20px">${esc(fmt(sum(lend,lnLeft)))}</b></div>`:''}
+    <div><div class="note" style="margin:0">累計已付利息</div><b class="num" style="font-size:20px">${esc(fmt(sum(bor,lnInt)))}</b></div></div>`:''}
+  ${bor.length?`<div class="day"><span>借入</span><span class="num">${esc(fmt(sum(bor,lnLeft)))}</span></div><div class="card">${bor.map(card).join('')}</div>`:''}
+  ${lend.length?`<div class="day"><span>借出</span><span class="num">${esc(fmt(sum(lend,lnLeft)))}</span></div><div class="card">${lend.map(card).join('')}</div>`:''}
+  ${!act.length?`<div class="card"><div class="empty">還沒有借款紀錄。<br><br><button class="btn" data-ln="new">新增第一筆借款</button></div></div>`:''}
+  ${done.length?`<div class="day"><span>已結清</span><span></span></div><div class="card">${done.map(card).join('')}</div>`:''}</div>`}
+let LG={};
+function loanForm(l,keep){if(!keep)LG=l?{...l}:{name:'',lender:'',dir:'borrow',principal:'',rate:'',start:today(),term:'',note:'',repays:[]};
+  open(`<h3>${LG.id?'編輯借款':'新增借款'}<button class="ib" data-act="close" aria-label="關閉">×</button></h3>
+  <label class="f">類型</label><div class="chips"><button class="chip ${LG.dir!=='lend'?'on':''}" data-ln="dir:borrow">借入（我欠別人）</button><button class="chip ${LG.dir==='lend'?'on':''}" data-ln="dir:lend">借出（別人欠我）</button></div>
+  <label class="f" for="l-name">名稱</label><input id="l-name" value="${esc(LG.name)}" placeholder="例如：信貸、股票質押、借給朋友">
+  <label class="f" for="l-lender">${LG.dir==='lend'?'借給誰':'借款對象／銀行'}</label><input id="l-lender" value="${esc(LG.lender||'')}" placeholder="例如：國泰世華、元大證金">
+  <div class="two"><div><label class="f" for="l-pr">借款金額</label><input id="l-pr" class="num" inputmode="decimal" value="${esc(LG.principal)}" placeholder="0"></div><div><label class="f" for="l-rate">年利率 %（可空白）</label><input id="l-rate" class="num" inputmode="decimal" value="${esc(LG.rate??'')}" placeholder="例如 3.92"></div></div>
+  <div class="two"><div><label class="f" for="l-start">借款日</label><input id="l-start" type="date" value="${esc(LG.start||'')}"></div><div><label class="f" for="l-term">期數（月，可空白）</label><input id="l-term" class="num" inputmode="numeric" value="${esc(LG.term??'')}" placeholder="例如 84"></div></div>
+  <label class="f" for="l-note">備註</label><input id="l-note" value="${esc(LG.note||'')}">
+  ${LG.id?`<label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="l-closed" style="width:20px;min-height:20px" ${LG.closed?'checked':''}> 已結清</label>`:''}
+  <p class="note">有填期數和利率時，會依本息平均攤還估算每月應繳金額，僅供參考。</p>
+  <div class="acts">${LG.id?'<button class="btn warn" data-ln="del">刪除</button>':''}<button class="btn" data-ln="save">儲存</button></div>`)}
+function readLoan(){const g=id=>$('#'+id)?.value;LG.name=(g('l-name')||'').trim();LG.lender=(g('l-lender')||'').trim();LG.principal=g('l-pr');LG.rate=g('l-rate');LG.start=g('l-start');LG.term=g('l-term');LG.note=(g('l-note')||'').trim();if($('#l-closed'))LG.closed=$('#l-closed').checked}
+async function saveLoan(){readLoan();const pr=num(LG.principal);if(!LG.name)return toast('請輸入名稱');if(!(pr>0))return toast('請輸入借款金額');
+  const rt=String(LG.rate||'').trim()===''?0:num(LG.rate),tm=String(LG.term||'').trim()===''?0:Math.round(num(LG.term));if(isNaN(rt)||rt<0)return toast('年利率格式不對');if(isNaN(tm)||tm<0)return toast('期數格式不對');
+  const d={name:LG.name.slice(0,40),lender:LG.lender.slice(0,40),dir:LG.dir==='lend'?'lend':'borrow',principal:pr,rate:rt,start:LG.start||'',term:tm,note:LG.note.slice(0,100),closed:!!LG.closed,repays:LG.repays||[],at:LG.at||Date.now()};
+  const ref=LG.id?C('loans').doc(LG.id):C('loans').doc();close();await w(()=>ref.set(d),'借款已儲存')}
+function loanDetail(id){const l=LN.find(x=>x.id===id);if(!l)return;const rs=(l.repays||[]).map((r,i)=>({...r,i})).sort((a,b)=>(b.date||'').localeCompare(a.date||''));const pm=lnPmt(l);
+  open(`<h3>${esc(l.name)}<button class="ib" data-act="close" aria-label="關閉">×</button></h3>
+  <div class="card" style="padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+   <div><div class="note" style="margin:0">借款金額</div><b class="num">${esc(fmt(l.principal))}</b></div><div><div class="note" style="margin:0">剩餘${l.dir==='lend'?'待收':'本金'}</div><b class="num">${esc(fmt(lnLeft(l)))}</b></div>
+   <div><div class="note" style="margin:0">已還本金</div><b class="num">${esc(fmt(lnPaid(l)))}</b></div><div><div class="note" style="margin:0">已付利息</div><b class="num">${esc(fmt(lnInt(l)))}</b></div>
+   ${l.rate?`<div><div class="note" style="margin:0">本月利息（估）</div><b class="num">${esc(fmt(lnMonthInt(l)))}</b></div>`:''}${pm?`<div><div class="note" style="margin:0">每月應繳（估）</div><b class="num">${esc(fmt(pm))}</b></div>`:''}</div>
+  <p class="note" style="margin-top:0">${esc([l.lender,l.rate?'年利率 '+l.rate+'%':'',l.start?'借款日 '+l.start:'',l.term?l.term+' 期':'',l.note].filter(Boolean).join('・'))}</p>
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>還款紀錄</b><button class="btn ghost" data-ln="rp:${esc(l.id)}" style="min-height:40px">＋ 記一筆還款</button></div>
+  <div class="card">${rs.length?rs.map(r=>`<div class="row" data-ln="rpe:${esc(l.id)}:${r.i}" style="cursor:pointer"><div class="mid"><b>${esc(r.date||'')}</b><span>${esc(r.note||'')}</span></div><div class="amt num">本金 ${esc(fmt(r.principal))}<br><small>利息 ${esc(fmt(r.interest))}</small></div></div>`).join(''):'<div class="empty">還沒有還款紀錄</div>'}</div>
+  <div class="acts"><button class="btn ghost" data-ln="edit:${esc(l.id)}">編輯借款</button></div>`)}
+let RG={};
+function repayForm(id,i){const l=LN.find(x=>x.id===id);if(!l)return;const r=i!=null?l.repays[i]:null;RG={id,i:i??null};
+  const sug=!r&&l.rate?lnMonthInt(l):'';
+  open(`<h3>${r?'編輯還款':'記一筆還款'}<button class="ib" data-act="close" aria-label="關閉">×</button></h3><p class="note" style="margin-top:0">${esc(l.name)}・剩餘${l.dir==='lend'?'待收':'本金'} ${esc(fmt(lnLeft(l)))}</p>
+  <label class="f" for="r-date">日期</label><input id="r-date" type="date" value="${esc(r?.date||today())}">
+  <div class="two"><div><label class="f" for="r-pr">本金</label><input id="r-pr" class="num" inputmode="decimal" value="${esc(r?.principal??'')}" placeholder="0"></div><div><label class="f" for="r-int">利息</label><input id="r-int" class="num" inputmode="decimal" value="${esc(r?.interest??sug)}" placeholder="0"></div></div>
+  <label class="f" for="r-note">備註</label><input id="r-note" value="${esc(r?.note||'')}" placeholder="例如：股利還款、提前還本">
+  ${sug!==''?'<p class="note">利息預先帶入「剩餘本金 × 年利率 ÷ 12」的估算值，請依實際金額修改。</p>':''}
+  <div class="acts">${r?'<button class="btn warn" data-ln="rpdel">刪除</button>':''}<button class="btn" data-ln="rpsave">儲存</button></div>`)}
+async function saveRepay(del){const l=LN.find(x=>x.id===RG.id);if(!l)return;const list=(l.repays||[]).slice();
+  if(del){list.splice(RG.i,1)}else{const pr=String($('#r-pr').value).trim()===''?0:num($('#r-pr').value),it=String($('#r-int').value).trim()===''?0:num($('#r-int').value);
+    if(isNaN(pr)||isNaN(it)||pr<0||it<0)return toast('金額格式不對');if(!(pr>0||it>0))return toast('請輸入本金或利息');
+    const r={date:$('#r-date').value||today(),principal:pr,interest:it,note:($('#r-note').value||'').trim().slice(0,60)};if(RG.i!=null)list[RG.i]=r;else list.push(r)}
+  const id=RG.id;await w(()=>C('loans').doc(id).update({repays:list}),del?'已刪除還款':'還款已記下');setTimeout(()=>loanDetail(id),300)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ln]');if(!b)return;const[a,x,y]=b.dataset.ln.split(':');
+  if(a==='new')loanForm();else if(a==='open')loanDetail(x);else if(a==='edit')loanForm(LN.find(l=>l.id===x));
+  else if(a==='dir'){readLoan();LG.dir=x;loanForm(null,true)}
+  else if(a==='save')saveLoan();else if(a==='del'){const id=LG.id,n=LG.name;confirmBox('刪除借款「'+n+'」和它的還款紀錄？',()=>w(()=>C('loans').doc(id).delete(),'已刪除'),'刪除')}
+  else if(a==='rp')repayForm(x);else if(a==='rpe')repayForm(x,+y);else if(a==='rpsave')saveRepay(false);
+  else if(a==='rpdel')confirmBox('刪除這筆還款紀錄？',()=>saveRepay(true),'刪除')});
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   if(e.target.id==='sheet')return close();
@@ -792,17 +866,18 @@ document.addEventListener('change',e=>{const id=e.target.id;if(id==='rc-kind'){c
   else if(id==='f-code'&&F.kind==='stock'&&F.sub!=='buy'){readTx();const h=holdings(F.id).find(h=>h.aid===F.account&&h.asset===(F.asset||'stock')&&h.code===F.code);F.sname=h?.name||'';drawTx()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#calc.open')){calcClose();return}if($('#acl.show')){$('#acl').classList.remove('show');return}close()}if(e.key==='Enter'&&e.target.id?.startsWith('nc-')){document.querySelector(`[data-addcat="${e.target.id.slice(3)}"]`)?.click()}});
 $('#fab').addEventListener('click',()=>txForm());
-function route(){const h=location.hash.slice(1);view=['home','list','report','settings'].includes(h)?h:'home';render();try{window.scrollTo(0,0)}catch{}}
+function route(){const h=location.hash.slice(1);view=['home','list','report','loans','settings'].includes(h)?h:'home';render();try{window.scrollTo(0,0)}catch{}}
 window.addEventListener('hashchange',route);
 
 /* ---------- data ---------- */
-function useBook(id){if(id===bid)return;unsub.forEach(u=>u());unsub=[];bid=id;ls.set('zh-book',id);A=[];T=[];PD=[];S={...DEF};ready={a:false,t:false,p:false};filt='all';render();
+function useBook(id){if(id===bid)return;unsub.forEach(u=>u());unsub=[];bid=id;ls.set('zh-book',id);A=[];T=[];PD=[];LN=[];S={...DEF};ready={a:false,t:false,p:false};filt='all';render();
   const timer=setTimeout(()=>status('暫時連不到資料，顯示的內容可能不是最新'),10000);
   const done=()=>{if(ready.a&&ready.t){clearTimeout(timer);status('')}};
   const err=e=>{clearTimeout(timer);status(connMsg(e));console.error(e)};
   const upd=()=>{if(!isOpen())render();else st.dirty=true};
   unsub.push(C('accounts').onSnapshot(s=>{if(bid!==id)return;A=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)ready.a=true;done();upd()},err));
   unsub.push(C('txns').onSnapshot(s=>{if(bid!==id)return;T=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)ready.t=true;done();upd();detectDivs(id)},err));
+  unsub.push(C('loans').onSnapshot(s=>{if(bid!==id)return;LN=s.docs.map(d=>({id:d.id,...d.data()}));if(view==='loans')upd()},()=>{}));
   unsub.push(C('pending').onSnapshot(s=>{if(bid!==id)return;PD=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)ready.p=true;upd();detectDivs(id)},()=>{}));
   unsub.push(db.doc(P()+'/settings/main').onSnapshot(s=>{if(bid!==id)return;const v=s.exists?s.data():null;S={outCats:Array.isArray(v?.outCats)?v.outCats.map(String):DEF.outCats,inCats:Array.isArray(v?.inCats)?v.inCats.map(String):DEF.inCats,split:okSplit(v?.split),catAcct:Array.isArray(v?.catBind)?Object.fromEntries(v.catBind.filter(r=>r&&r.c&&r.a).map(r=>[String(r.c),String(r.a)])):(v?.catAcct&&typeof v.catAcct==='object')?Object.fromEntries(Object.entries(v.catAcct).map(([k,x])=>[String(k),String(x)])):{},recur:okRecur(v?.recur)};upd()},()=>{}));
 }
