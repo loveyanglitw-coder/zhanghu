@@ -171,6 +171,14 @@ const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOff
 const ym=today().slice(0,7);
 const addM=(m,n)=>{let[y,mo]=m.split('-').map(Number);mo+=n;while(mo<1){mo+=12;y--}while(mo>12){mo-=12;y++}return y+'-'+String(mo).padStart(2,'0')};
 const fmt=n=>{const v=Math.round((+n||0)*100)/100;return (v<0?'−':'')+'$'+Math.abs(v).toLocaleString('zh-TW',{maximumFractionDigits:2})};
+const CURS={TWD:{n:'台幣',s:'$'},USD:{n:'美金',s:'US$'},JPY:{n:'日圓',s:'¥'}};const FXFB={USD:32,JPY:0.21};
+let FXR=(()=>{try{return JSON.parse(localStorage.getItem('zh-fx'))||null}catch{return null}})();
+const rate=c=>!c||c==='TWD'?1:(+(FXR&&FXR[c])||FXFB[c]||1);
+const curOf=id=>(typeof acct==='function'&&acct(id)?.cur)||'TWD';const rateOf=id=>rate(curOf(id));
+const tw=t=>{const r=rateOf(t.account);return r===1?(+t.amount||0):Math.round((+t.amount||0)*r)};
+const balTW=id=>{const r=rateOf(id);return r===1?bal(id):Math.round(bal(id)*r)};
+const fxMV=h=>h.asset==='fx'?Math.round((+h.shares||0)*rate(h.code)):h.cost;
+const fmtC=(n,c)=>{if(!c||c==='TWD')return fmt(n);const v=Math.round((+n||0)*(c==='JPY'?1:100))/(c==='JPY'?1:100);return (v<0?'−':'')+CURS[c].s+Math.abs(v).toLocaleString('zh-TW',{maximumFractionDigits:c==='JPY'?0:2})};
 const fsh=n=>(+n||0).toLocaleString('zh-TW',{maximumFractionDigits:3});
 const mlabel=m=>{const[y,mo]=m.split('-');return y+' 年 '+(+mo)+' 月（民國 '+(y-1911)+' 年）'};
 const AS={stock:{n:'股票',q:'股數',p:'成交價',u:'股'},fx:{n:'外幣',q:'外幣金額',p:'匯率',u:''},gold:{n:'黃金',q:'克數',p:'每克價格',u:'公克'}};
@@ -199,9 +207,9 @@ const aname=id=>acct(id)?.name||'(已刪除帳戶)';
 const book=()=>B.find(b=>b.id===bid);
 function bal(id){const a=acct(id);let b=+(a?.opening)||0;for(const t of T){const v=+t.amount||0;
   if(t.account===id&&(t.kind==='in'||t.kind==='sell'))b+=v;else if(t.account===id&&(t.kind==='out'||t.kind==='buy'))b-=v;
-  else if(t.kind==='xfer'){if(t.account===id)b-=v;if(t.toAccount===id)b+=v}}return b}
+  else if(t.kind==='xfer'){if(t.account===id)b-=v;if(t.toAccount===id)b+=(t.toAmount!=null&&t.toAmount!==''?+t.toAmount||0:v)}}return b}
 function sumMonth(m,f){let i=0,o=0;for(const t of T){if(!t.date?.startsWith(m))continue;if(f&&f!=='all'&&t.account!==f)continue;
-  if(t.kind==='in')i+=+t.amount||0;else if(t.kind==='out')o+=+t.amount||0}return{i,o}}
+  if(t.kind==='in')i+=tw(t);else if(t.kind==='out')o+=tw(t)}return{i,o}}
 const sorted=l=>l.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
 const live=()=>A.filter(a=>!a.archived).sort((a,b)=>(a.order||0)-(b.order||0));
 /* holdings at cost, average-cost method; skip = txn id to leave out (when editing) */
@@ -229,20 +237,20 @@ function txRow(t,rel){
   else{cls=k==='in'?'in':'out';sign=k==='in'?'+':'−';title=t.cat||'未分類';if(t.code)title+=' '+t.code+' '+(t.sname||'');sub=aname(t.account);ic=(t.cat||'未').slice(0,1)}
   return `<div class="row" data-tx="${esc(t.id)}"><div class="ico" style="background:${esc(bg)}">${esc(ic)}</div>
   <div class="mid"><b>${esc(t.note?title+'・'+t.note:title)}</b><span>${esc(sub)}</span></div>
-  <div class="amt num ${cls}">${sign}${esc(fmt(t.amount).replace('−',''))}${pl}</div></div>`}
+  <div class="amt num ${cls}">${sign}${esc((k==='xfer'&&rel&&rel===t.toAccount&&t.toAmount!=null&&t.toAmount!==''?fmtC(t.toAmount,curOf(t.toAccount)):fmtC(t.amount,curOf(t.account))).replace('−',''))}${pl}</div></div>`}
 
 function holdRows(list){return list.map(h=>{const avg=h.shares>0?fsh(Math.round(h.cost/h.shares*(h.asset==='fx'?10000:100))/(h.asset==='fx'?10000:100)):'';
-  return `<div class="hold" data-hold="${esc(hkey(h))}"><b>${esc(hname(h))}${h.shares<=0?'（已賣出）':''}</b><b class="r num">${esc(fmt(h.cost))}</b>
-  <span>${esc(aname(h.aid))}・${esc(fsh(h.shares))} ${esc(unitOf(h.asset,h.code))}${avg?'・'+(h.asset==='fx'?'平均匯率 ':'均價 ')+esc(avg):''}</span><span class="r">${h.asset==='stock'?'累計股利 <span class="num">'+esc(fmt(h.div))+'</span>':''}</span></div>`}).join('')}
-function invSections(H){return ['stock','fx','gold'].map(a=>{const l=H.filter(h=>h.asset===a);if(!l.length)return'';const c=l.reduce((s,h)=>s+h.cost,0);
-  return `<div class="day"><span>${a==='stock'?'存股':AS[a].n}</span><span class="num">${esc(fmt(c))}</span></div><div class="card">${holdRows(l)}</div>`}).join('')}
+  return `<div class="hold" data-hold="${esc(hkey(h))}"><b>${esc(hname(h))}${h.shares<=0?'（已賣出）':''}</b><b class="r num">${esc(fmt(h.asset==='fx'&&h.shares>0?fxMV(h):h.cost))}</b>
+  <span>${esc(aname(h.aid))}・${esc(fsh(h.shares))} ${esc(unitOf(h.asset,h.code))}${avg?'・'+(h.asset==='fx'?'平均匯率 ':'均價 ')+esc(avg):''}</span><span class="r">${h.asset==='stock'?'累計股利 <span class="num">'+esc(fmt(h.div))+'</span>':h.asset==='fx'&&h.shares>0?(()=>{const g=Math.round(fxMV(h)-h.cost);return '成本 <span class="num">'+esc(fmt(h.cost))+'</span>・匯差 <span class="num '+(g>0?'in':g<0?'out':'')+'">'+(g>0?'+':'')+esc(fmt(g))+'</span>'})():''}</span></div>`}).join('')}
+function invSections(H){return ['stock','fx','gold'].map(a=>{const l=H.filter(h=>h.asset===a);if(!l.length)return'';const c=l.reduce((s,h)=>s+fxMV(h),0);
+  return `<div class="day"><span>${a==='stock'?'存股':AS[a].n+(a==='fx'?'（市值，匯率 '+(FXR?.date||'')+'）':'')}</span><span class="num">${esc(fmt(c))}</span></div><div class="card">${holdRows(l)}</div>`}).join('')}
 
 const PAL=['#0f6e56','#a86b14','#2f5fa8','#9b5a8c','#6f9a3a','#c0504d'];
 function pieCard(){
   const tab=st.pie||'asset';let items=[],label='',total=0,note='';
-  if(tab==='asset'){for(const a of live()){const b=bal(a.id);items.push({n:a.name+'（現金）',v:b})}
+  if(tab==='asset'){for(const a of live()){const b=balTW(a.id);items.push({n:a.name+'（現金）',v:b})}
     const H=holdings().filter(h=>h.shares>0&&acct(h.aid)&&!acct(h.aid).archived);
-    for(const k of['stock','fx','gold']){const v=H.filter(h=>h.asset===k).reduce((s,h)=>s+h.cost,0);if(v)items.push({n:k==='stock'?'存股':AS[k].n,v})}
+    for(const k of['stock','fx','gold']){const v=H.filter(h=>h.asset===k).reduce((s,h)=>s+fxMV(h),0);if(v)items.push({n:k==='stock'?'存股':AS[k].n,v})}
     label='總資產';total=items.reduce((s,x)=>s+x.v,0)}
   else if(tab==='inv'){items=holdings().filter(h=>h.shares>0).map(h=>({n:hname(h),v:h.cost}));label='投資成本';total=items.reduce((s,x)=>s+x.v,0)}
   else{const m={};for(const h of holdings()){const k=hname(h);m[k]=(m[k]||0)+h.real+h.div}items=Object.entries(m).map(([n,v])=>({n,v}));label='累計獲利';total=items.reduce((s,x)=>s+x.v,0);
@@ -299,16 +307,17 @@ function recurForm(id,pre){const r=pre||(S.recur||[]).find(x=>x.id===id)||{name:
   <div class="acts">${id?`<button class="btn warn" data-act="rcdel" data-key="${esc(id)}">刪除</button>`:''}<button class="btn" data-act="rcsave" data-key="${esc(id||'')}">儲存</button></div>`)}
 const divCalc=(sh,ps,fee)=>{const g=Math.round(sh*ps);const n=g>=20000?Math.round(g*0.0211):0;return{gross:g,nhi:n,amount:Math.max(0,g-(fee??10)-n)}};
 function vHome(){
-  const cash=live().reduce((s,a)=>s+bal(a.id),0);const H=holdings().filter(h=>h.shares>0&&acct(h.aid)&&!acct(h.aid).archived);const stk=H.reduce((s,h)=>s+h.cost,0);
+  const cash=live().reduce((s,a)=>s+balTW(a.id),0);const H=holdings().filter(h=>h.shares>0&&acct(h.aid)&&!acct(h.aid).archived);const stk=H.reduce((s,h)=>s+fxMV(h),0);const tc=CURS[ls.get('zh-cur')]?ls.get('zh-cur'):'TWD';
   const {i,o}=sumMonth(ym);const recent=sorted(T).slice(0,6);
   return `<section class="hero"><div class="wrap"><button class="bookbtn" data-act="books" aria-label="切換帳本">${esc(book()?.name||'我的帳本')} ▾</button>
-   <div class="lbl">總資產（${live().length} 個帳戶${H.length?'＋投資':''}）</div><div class="big num">${esc(fmt(cash+stk))}</div>
-   ${H.length?`<div class="split">現金 <b class="num">${esc(fmt(cash))}</b>　投資成本 <b class="num">${esc(fmt(stk))}</b></div>`:''}
+   <div class="lbl">總資產（${live().length} 個帳戶${H.length?'＋投資':''}）</div><button class="big num" data-act="cycur" aria-label="切換顯示幣別" style="background:none;border:0;color:inherit;padding:0;font:inherit;cursor:pointer;text-align:left">${esc(fmtC((cash+stk)/rate(tc),tc))} <span style="font-size:14px;opacity:.75;border:1px solid currentColor;border-radius:999px;padding:1px 8px;vertical-align:middle">${CURS[tc].n} ⇄</span></button>
+   ${tc!=='TWD'?`<div class="split">≈ <b class="num">${esc(fmt(cash+stk))}</b>（1 ${CURS[tc].n} = ${rate(tc)} 台幣${FXR?.date?'・'+esc(FXR.date):''}）</div>`:''}
+   ${H.length?`<div class="split">現金 <b class="num">${esc(fmt(cash))}</b>　投資${H.some(h=>h.asset==='fx')?'（外幣以市值）':'成本'} <b class="num">${esc(fmt(stk))}</b></div>`:''}
    <div class="trio"><div>本月收入<b class="num">${esc(fmt(i))}</b></div><div>本月支出<b class="num">${esc(fmt(o))}</b></div><div>本月結餘<b class="num">${esc(fmt(i-o))}</b></div></div>
   </div></section>
   <div class="wrap">${LOCAL?localNote():''}${divCards()}${recurCards()}<h2>帳戶 <button class="btn ghost" data-act="newacct" style="min-height:40px">＋ 新增帳戶</button></h2>
   <div class="card">${live().length?live().map(a=>{const sc=stockCost(a.id);return `<div class="acct" data-acct="${esc(a.id)}"><span class="dot" style="background:${esc(a.color||COLORS[0])}"></span>
-   <div class="nm"><b>${esc(a.name)}</b><span>${esc(a.bank||'')}</span></div><div class="bal num ${bal(a.id)<0?'out':''}">${esc(fmt(bal(a.id)))}${sc?`<small>投資成本 ${esc(fmt(sc))}</small>`:''}</div></div>`}).join('')
+   <div class="nm"><b>${esc(a.name)}</b><span>${esc([a.bank||'',(a.cur||'TWD')!=='TWD'?CURS[a.cur].n+'帳戶':''].filter(Boolean).join('・'))}</span></div><div class="bal num ${bal(a.id)<0?'out':''}">${esc(fmtC(bal(a.id),a.cur))}${(a.cur||'TWD')!=='TWD'?`<small>≈ ${esc(fmt(balTW(a.id)))}</small>`:''}${sc?`<small>投資成本 ${esc(fmt(sc))}</small>`:''}</div></div>`}).join('')
    :`<div class="empty">這本帳本還沒有帳戶。先新增銀行帳戶，填入目前的餘額當作期初餘額。<br><br><button class="btn" data-act="newacct">新增第一個帳戶</button></div>`}</div>
   ${live().length?pieCard():''}
   ${H.length?`<h2>投資 <small>依買進成本</small></h2>${invSections(H)}`:''}
@@ -323,15 +332,15 @@ function vList(){
   <div class="bar"><div class="mon"><button class="ib" data-m="-1" aria-label="上個月">‹</button><button class="mbtn" data-mp="list" aria-label="選擇月份">${esc(mlabel(month))}</button><button class="ib" data-m="1" aria-label="下個月">›</button></div>
   <select id="filt" aria-label="帳戶篩選">${opts}</select></div>
   <div class="note">收入 <b class="num in">${esc(fmt(i))}</b>　支出 <b class="num out">${esc(fmt(o))}</b>　結餘 <b class="num">${esc(fmt(i-o))}</b>${filt!=='all'&&acct(filt)?'　｜目前餘額 <b class="num">'+esc(fmt(bal(filt)))+'</b>':''}</div>
-  ${l.length?Object.keys(days).map(d=>{let net=0;for(const t of days[d]){if(t.kind==='in')net+=+t.amount;else if(t.kind==='out')net-=+t.amount}
+  ${l.length?Object.keys(days).map(d=>{let net=0;for(const t of days[d]){if(t.kind==='in')net+=tw(t);else if(t.kind==='out')net-=tw(t)}
    const wd='日一二三四五六'[new Date(d+'T00:00').getDay()];
    return `<div class="day"><span>${esc(d.slice(5).replace('-','/'))}（${wd}）</span><span class="num">${net?esc(fmt(net)):''}</span></div><div class="card">${days[d].map(t=>txRow(t,filt!=='all'?filt:null)).join('')}</div>`}).join('')
   :'<div class="card"><div class="empty">這個月沒有紀錄。</div></div>'}
   <p class="note">收入、支出不含帳戶間轉帳與股票、外幣、黃金買賣；股利算在收入。</p></div>`}
 
 function vReport(){
-  const cats={};let o=0;for(const t of T){if(t.kind!=='out'||!t.date?.startsWith(rmonth))continue;const c=t.cat||'未分類';cats[c]=(cats[c]||0)+(+t.amount||0);o+=+t.amount||0}
-  const ic={};let inc=0;for(const t of T){if(t.kind!=='in'||!t.date?.startsWith(rmonth))continue;const c=t.cat||'未分類';ic[c]=(ic[c]||0)+(+t.amount||0);inc+=+t.amount||0}
+  const cats={};let o=0;for(const t of T){if(t.kind!=='out'||!t.date?.startsWith(rmonth))continue;const c=t.cat||'未分類';cats[c]=(cats[c]||0)+tw(t);o+=tw(t)}
+  const ic={};let inc=0;for(const t of T){if(t.kind!=='in'||!t.date?.startsWith(rmonth))continue;const c=t.cat||'未分類';ic[c]=(ic[c]||0)+tw(t);inc+=tw(t)}
   const list=Object.entries(cats).sort((a,b)=>b[1]-a[1]);const pal=['#00463c','#ff6f59','#1f6feb','#c28a00','#7b4bd1','#0a8f8f','#d13f8a','#8aa39b'];
   const colOf=k=>pal[Math.min(k,pal.length-1)];
   let acc=0;const R=80,Cc=2*Math.PI*R;
@@ -413,8 +422,9 @@ function txForm(t,preset){
 function drawTx(){
   const k=F.kind,cats=k==='in'?S.inCats:S.outCats,opt=sel=>A.filter(a=>!a.archived||a.id===sel).map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.name)}</option>`).join('');
   let body;
-  if(k==='xfer')body=`<label class="f" for="f-amt">金額</label><input id="f-amt" class="amtin num" inputmode="decimal" placeholder="0" value="${esc(F.amount)}">
-   <div class="two"><div><label class="f" for="f-acc">從</label><select id="f-acc">${opt(F.account)}</select></div><div><label class="f" for="f-to">到</label><select id="f-to"><option value="">選擇帳戶</option>${opt(F.toAccount)}</select></div></div>`;
+  if(k==='xfer'){const c1=curOf(F.account),c2=F.toAccount?curOf(F.toAccount):c1,x=c1!==c2;body=`<label class="f" for="f-amt">${x?'轉出金額（'+CURS[c1].n+'）':'金額'+(c1!=='TWD'?'（'+CURS[c1].n+'）':'')}</label><input id="f-amt" class="amtin num" inputmode="decimal" placeholder="0" value="${esc(F.amount)}">
+   <div class="two"><div><label class="f" for="f-acc">從</label><select id="f-acc">${opt(F.account)}</select></div><div><label class="f" for="f-to">到</label><select id="f-to"><option value="">選擇帳戶</option>${opt(F.toAccount)}</select></div></div>
+   ${x?`<label class="f" for="f-toamt">轉入金額（${CURS[c2].n}）</label><input id="f-toamt" class="num" inputmode="decimal" placeholder="0" value="${esc(F.toAmount??'')}"><p class="note">不同幣別的帳戶互轉，請填實際入帳的金額（換匯後）</p>`:''}`}
   else if(k==='stock'){const s=F.sub,as=F.asset||'stock',M=AS[as],nm=names();const held=holdings(F.id).filter(h=>h.aid===F.account&&h.asset===as&&(h.shares>0||s==='div'));
    const unit=as==='fx'?(FXN[F.code]||F.code||''):M.u;
    let codeIn='';
@@ -434,7 +444,7 @@ function drawTx(){
    ${as==='fx'&&s!=='div'?'<p class="note" id="fxh">外幣金額、匯率、台幣金額填任兩個，第三個自動算出</p>':''}
    <label class="f" for="f-amt">${as==='fx'?(s==='buy'?'台幣扣款金額':'台幣入帳金額'):s==='buy'?'台幣扣款金額（可改成含手續費的實際金額）':s==='sell'?'台幣入帳金額（可改成扣稅費後的實際金額）':'股利金額'}</label><input id="f-amt" class="amtin num" inputmode="decimal" placeholder="0" value="${esc(F.amount)}">
    ${!held.length&&s!=='buy'?`<p class="note">這個帳戶目前沒有${M.n}庫存，先記一筆買進。</p>`:''}`}
-  else body=`<label class="f" for="f-amt">金額${k==='out'&&calcOn()?'<span class="note" style="margin:0 0 0 6px">點一下開小算盤</span>':''}</label><input id="f-amt" class="amtin num" ${k==='out'&&calcOn()?'readonly data-calc="1" inputmode="none"':'inputmode="decimal"'} placeholder="0" value="${esc(F.amount)}">
+  else body=`<label class="f" for="f-amt">金額${curOf(F.account)!=='TWD'?'（'+CURS[curOf(F.account)].n+'）':''}${k==='out'&&calcOn()?'<span class="note" style="margin:0 0 0 6px">點一下開小算盤</span>':''}</label><input id="f-amt" class="amtin num" ${k==='out'&&calcOn()?'readonly data-calc="1" inputmode="none"':'inputmode="decimal"'} placeholder="0" value="${esc(F.amount)}">
    <label class="f">分類</label><div class="chips">${cats.map(c=>`<button class="chip ${F.cat===c?'on':''}" data-cat="${esc(c)}">${esc(c)}${(S.catAcct||{})[c]&&acct(S.catAcct[c])?`<small class="cb">${esc(acct(S.catAcct[c]).name)}</small>`:''}</button>`).join('')}</div>
    ${k==='in'&&!F.id&&S.split&&F.cat===S.split.cat?`<label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="f-split" style="width:20px;min-height:20px" ${F.split!==false?'checked':''}> 依「收入自動分配」拆到各帳戶</label>`:''}
    ${splitOn()?`<div class="card spv" style="padding:12px"><p class="note" style="margin:0" id="spv">${splitPrev()}</p></div>`:`<label class="f" for="f-acc">帳戶</label><select id="f-acc">${opt(F.account)}</select>`}`;
@@ -444,7 +454,7 @@ function drawTx(){
   <div class="two dn"><div><label class="f" for="f-date">日期</label><input id="f-date" type="date" value="${esc(F.date)}"></div><div><label class="f" for="f-note">備註</label><input id="f-note" value="${esc(F.note)}" placeholder="選填"></div></div>
   <div class="acts">${F.id?'<button class="btn warn" data-act="deltx">刪除</button>':''}<button class="btn" data-act="savetx">儲存</button></div>`)}
 function readTx(){const g=id=>{const e=$('#'+id);return e?e.value:undefined};
-  for(const[id,k]of[['f-amt','amount'],['f-acc','account'],['f-to','toAccount'],['f-note','note'],['f-code','code'],['f-sname','sname'],['f-sh','shares'],['f-pr','price']]){const v=g(id);if(v!==undefined)F[k]=v}
+  for(const[id,k]of[['f-amt','amount'],['f-acc','account'],['f-to','toAccount'],['f-toamt','toAmount'],['f-note','note'],['f-code','code'],['f-sname','sname'],['f-sh','shares'],['f-pr','price']]){const v=g(id);if(v!==undefined)F[k]=v}
   F.date=g('f-date')||F.date;const sc=$('#f-split');if(sc)F.split=sc.checked}
 
 let G={};
@@ -453,7 +463,8 @@ function acctForm(a){G=a?{...a}:{name:'',bank:'',opening:'',color:COLORS[A.lengt
   open(`<h3>${a?'編輯帳戶':'新增帳戶'}<button class="ib" data-act="close" aria-label="關閉">×</button></h3>
   <label class="f" for="g-name">帳戶名稱</label><input id="g-name" value="${esc(G.name)}" placeholder="例如：郵局薪轉">
   <label class="f" for="g-bank">銀行／說明</label><input id="g-bank" value="${esc(G.bank)}" placeholder="例如：中華郵政 末四碼">
-  <label class="f" for="g-open">期初餘額（開始記帳那天的餘額）</label><input id="g-open" class="num" inputmode="decimal" value="${esc(G.opening)}" placeholder="0">
+  <label class="f" for="g-cur">幣別</label><select id="g-cur" ${used?'disabled':''}>${Object.entries(CURS).map(([c,v])=>`<option value="${c}" ${(G.cur||'TWD')===c?'selected':''}>${v.n}（${c}）</option>`).join('')}</select>${used?'<p class="note" style="margin-top:4px">已經有紀錄的帳戶不能改幣別</p>':''}
+  <label class="f" for="g-open">期初餘額（開始記帳那天的餘額，用這個帳戶的幣別）</label><input id="g-open" class="num" inputmode="decimal" value="${esc(G.opening)}" placeholder="0">
   <label class="f">顏色</label><div class="colors">${COLORS.map(c=>`<button data-color="${c}" class="${G.color===c?'on':''}" style="background:${c}" aria-label="顏色 ${c}"></button>`).join('')}</div>
   <label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="g-stock" style="width:20px;min-height:20px" ${G.stock?'checked':''}> 投資扣款帳戶（記投資時預設選這個帳戶）</label>
   ${a?`<label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="g-arch" style="width:20px;min-height:20px" ${G.archived?'checked':''}> 停用（不再顯示於總覽，紀錄保留）</label>`:''}
@@ -492,7 +503,7 @@ async function saveTx(){readTx();const amt=num(F.amount);
     await w(async()=>{for(const [i,o] of parts.entries())await C('txns').doc().set({...base,at:base.at+i,account:o.a,amount:o.v,note:(nt?nt+'・':'')+F.cat+'分配（共 '+fmt(amt)+'）'})},'已分配記下 '+parts.length+' 筆');return}
   if(!F.account)return toast('請選擇帳戶');
   const d={amount:amt,account:F.account,date:F.date||today(),note:(F.note||'').trim().slice(0,100),at:F.at||Date.now()};
-  if(F.kind==='xfer'){if(!F.toAccount)return toast('請選擇轉入帳戶');if(F.toAccount===F.account)return toast('轉出和轉入不能是同一個帳戶');d.kind='xfer';d.toAccount=F.toAccount}
+  if(F.kind==='xfer'){if(!F.toAccount)return toast('請選擇轉入帳戶');if(F.toAccount===F.account)return toast('轉出和轉入不能是同一個帳戶');d.kind='xfer';d.toAccount=F.toAccount;if(curOf(F.account)!==curOf(F.toAccount)){const ta=num(F.toAmount);if(!(ta>0))return toast('請輸入轉入金額');d.toAmount=ta}}
   else if(F.kind==='stock'){const as=F.asset||'stock';let code=as==='gold'?(String(F.code||'').trim()||'GOLD'):String(F.code||'').trim().toUpperCase().slice(0,12);
     if(as==='stock'&&code&&!TW[code]&&!names()[code]){const hit=Object.entries({...TW,...names()}).find(([c,n])=>n===String(F.code).trim());if(hit){code=hit[0];F.sname=hit[1]}}if(!code)return toast(as==='fx'?'請輸入幣別':'請輸入股票代號');
     d.asset=as;d.code=code;d.sname=as==='fx'?(FXN[code]||code):String(F.sname||'').trim().slice(0,30)||(as==='gold'?'黃金':twName(code))||'';
@@ -504,7 +515,7 @@ async function saveTx(){readTx();const amt=num(F.amount);
   st.lastAcct=F.account;close();await w(()=>ref.set(d),F.id?'已更新':'已記下')}
 async function saveAcct(){G.name=$('#g-name').value.trim();G.bank=$('#g-bank').value.trim();const op=$('#g-open').value.trim()===''?0:num($('#g-open').value);
   if(!G.name)return toast('請輸入帳戶名稱');if(isNaN(op))return toast('期初餘額格式不對');
-  const d={name:G.name.slice(0,40),bank:G.bank.slice(0,60),opening:op,color:G.color,stock:!!$('#g-stock')?.checked,archived:!!$('#g-arch')?.checked,order:+G.order||0};
+  const d={name:G.name.slice(0,40),bank:G.bank.slice(0,60),opening:op,color:G.color,stock:!!$('#g-stock')?.checked,archived:!!$('#g-arch')?.checked,order:+G.order||0,cur:($('#g-cur')?.value)||G.cur||'TWD'};
   const ref=G.id?C('accounts').doc(G.id):C('accounts').doc();close();await w(()=>ref.set(d),'帳戶已儲存')}
 const calcOn=()=>ls.get('calc')!=='off';let CX='';
 function calcEval(ex){const t=ex.match(/\d+\.?\d*|\.\d+|[+\-×÷]/g)||[];const v=[],o=[],pr=c=>c==='×'||c==='÷'?2:1;
@@ -608,7 +619,7 @@ function ledgerSheets(){const KN={in:'收入',out:'支出',xfer:'轉帳',buy:'�
   for(const a of A.slice().sort((x,y)=>(x.order||0)-(y.order||0)))ac.push([a.name||'',a.bank||'',+a.opening||0,bal(a.id),stockCost(a.id)||'',a.archived?'停用':'使用中']);
   const H=holdings();const hd=[['帳戶','類別','名稱','持有數量','投資成本','累計股利','已實現損益']];
   for(const h of H)hd.push([aname(h.aid),AS[h.asset]?.n||h.asset,hname(h),h.shares,Math.round(h.cost),h.div||'',Math.round(h.real)||'']);
-  const M={};for(const t of l){const m=(t.date||'').slice(0,7);if(!m)continue;const r=M[m]??={i:0,o:0};if(t.kind==='in')r.i+=+t.amount||0;else if(t.kind==='out')r.o+=+t.amount||0}
+  const M={};for(const t of l){const m=(t.date||'').slice(0,7);if(!m)continue;const r=M[m]??={i:0,o:0};if(t.kind==='in')r.i+=tw(t);else if(t.kind==='out')r.o+=tw(t)}
   const mo=[['年月','收入','支出','結餘']];for(const m of Object.keys(M).sort())mo.push([m,M[m].i,M[m].o,M[m].i-M[m].o]);
   const sh=[{name:'收支明細',rows:tx,widths:[12,8,14,22,12,12,12,14,10,10,12,48]},{name:'帳戶餘額',rows:ac,widths:[16,18,14,16,14,10]},{name:'每月統計',rows:mo,widths:[10,14,14,14]}];
   if(H.length)sh.splice(2,0,{name:'投資庫存',rows:hd,widths:[14,8,28,12,14,12,12]});return sh}
@@ -660,7 +671,7 @@ async function fullImport(j){const ok=/^[A-Za-z0-9_\-.~:@+]{1,100}$/,fs=firebase
 let MKT=null,MKTp=null;const DIVDONE={};
 function loadMkt(){if(MKT)return Promise.resolve(MKT);if(MKTp)return MKTp;
   const urls=['https://loveyanglitw-coder.github.io/wenwencun/data/market.json','https://raw.githubusercontent.com/loveyanglitw-coder/wenwencun/main/data/market.json'];
-  MKTp=(async()=>{for(const u of urls){try{const r=await fetch(u,{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.events){MKT=j;return j}}}catch(e){}}MKTp=null;return null})();return MKTp}
+  MKTp=(async()=>{for(const u of urls){try{const r=await fetch(u,{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.events){MKT=j;if(j.fx&&+j.fx.USD){FXR={USD:+j.fx.USD,JPY:+j.fx.JPY,date:j.fx.date||j.date};try{localStorage.setItem('zh-fx',JSON.stringify(FXR))}catch{}try{if(!isOpen())render()}catch{}}return j}}}catch(e){}}MKTp=null;return null})();return MKTp}
 const addDays=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 async function detectDivs(id){if(bid!==id||DIVDONE[id]||!ready.a||!ready.t||!ready.p)return;DIVDONE[id]=true;
   const m=await loadMkt();if(!m||bid!==id){if(!m)DIVDONE[id]=false;return}
@@ -727,6 +738,7 @@ document.addEventListener('click',async e=>{
     case 'delacct':{const id=G.id;confirmBox('刪除帳戶「'+G.name+'」？',()=>w(()=>C('accounts').doc(id).delete(),'已刪除'));break}
     case 'ok':{const f=st.ok;close();if(f)await f();break}
     case 'export':doExport();break;
+    case 'cycur':{const o=['TWD','USD','JPY'],c=ls.get('zh-cur')||'TWD';ls.set('zh-cur',o[(o.indexOf(c)+1)%3]);render();break}
     case 'fullexp':fullExport();break;
     case 'fullimp':$('#fullfile').value='';$('#fullfile').click();break;
     case 'logout':confirmBox('確定要登出嗎？資料會留在你的帳號裡，下次登入就在。',async()=>{await FBA.signOut();location.reload()},'登出');break;
@@ -771,6 +783,7 @@ document.addEventListener('input',e=>{const id=e.target.id;if(e.target.dataset.s
 document.addEventListener('change',e=>{const id=e.target.id;if(id==='rc-kind'){const sv=$('[data-act="rcsave"]')?.dataset.key||'';const o=(S.recur||[]).find(x=>x.id===sv)||{};recurForm(sv,{...o,name:$('#rc-name').value,kind:e.target.value,cat:'',amt:$('#rc-amt').value,day:$('#rc-day').value,acct:$('#rc-acct')?.value});return}if(id==='f-split'){readTx();drawTx();return}if(id==='opt-calc'){ls.set('calc',e.target.checked?'on':'off');toast(e.target.checked?'已開啟小算盤':'已關閉小算盤');return}if(id==='sp-cat'||id==='sp-odd')return spDemo();if(id==='rn-old')return rnCnt();
   if(id==='filt'){filt=e.target.value;render()}
   else if(id==='f-acc'&&e.target.dataset.reacc&&F.sub!=='buy'){readTx();if(F.asset!=='gold'){F.code='';F.sname=''}drawTx()}
+  else if((id==='f-acc'||id==='f-to')&&F.kind!=='stock'){readTx();drawTx()}
   else if(id==='f-code'&&F.kind==='stock'&&F.asset==='fx'&&F.sub==='buy'){readTx();F.sname=FXN[F.code]||'';drawTx()}
   else if(id==='f-code'&&F.kind==='stock'&&F.sub!=='buy'){readTx();const h=holdings(F.id).find(h=>h.aid===F.account&&h.asset===(F.asset||'stock')&&h.code===F.code);F.sname=h?.name||'';drawTx()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#calc.open')){calcClose();return}if($('#acl.show')){$('#acl').classList.remove('show');return}close()}if(e.key==='Enter'&&e.target.id?.startsWith('nc-')){document.querySelector(`[data-addcat="${e.target.id.slice(3)}"]`)?.click()}});
