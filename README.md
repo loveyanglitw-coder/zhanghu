@@ -4,3 +4,18 @@
 - 個人版：https://loveyanglitw-coder.github.io/zhanghu/me/ — 只限擁有者帳號（Firestore `ledgerMe/{uid}`）。
 
 Firebase 設定在 `firebase-config.js`（專案 xinglv-trip，與旅遊規劃 App 共用）。修改 `index.html` 後執行 `./build.sh` 產生個人版 `me/`。
+
+# 打工人歷程（dagong/）
+
+- 公開版：https://loveyanglitw-coder.github.io/zhanghu/dagong/ — 記錄特休（依勞基法第 38 條計算）與年度薪資、年終、績效獎金。任何人用 Email 與密碼註冊登入，每人一份自己的資料（Firestore `dagong/{uid}`，整份存在一個文件裡）。
+- 與帳務記錄簿共用 `firebase-config.js`（專案 xinglv-trip）與登入帳號。
+- 離線：`dagong/sw.js` 快取網頁（範圍只在 dagong/），Firestore 離線快取處理資料，離線時的修改會在恢復連線後自動同步。
+- 從 Claude 版搬資料：Claude 版 → 設定 → 下載備份檔或複製轉移碼 → 這裡的 ⚙ 設定 → 匯入資料。
+
+Firestore 規則需要加上：
+
+```
+match /dagong/{uid} {
+  allow read, write: if request.auth != null && request.auth.uid == uid;
+}
+```
