@@ -194,8 +194,8 @@ let JPL={},JPLp=null;const isJP=c=>/\.T$/i.test(c||'');
 function loadJP(){if(JPLp)return JPLp;JPLp=fetch((location.pathname.includes('/me/')?'../':'./')+'data/jp.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.list))JPL=Object.fromEntries(j.list.map(x=>[x[0],x[1]]))}).catch(()=>{});return JPLp}
 const twName=c=>names()[c]||TW[c]||JPL[c]||'';
 function searchTW(q){q=q.trim();if(!q)return[];const Q=q.toUpperCase();const all={...TW,...JPL,...names()};const ex=[],pre=[],nm=[];
-  for(const[c,n]of Object.entries(all)){if(c===Q)ex.push([c,n]);else if(c.startsWith(Q))pre.push([c,n]);else if(n.includes(q))nm.push([c,n])}
-  return[...ex,...pre.sort((a,b)=>a[0].length-b[0].length||a[0].localeCompare(b[0])),...nm.sort((a,b)=>a[1].indexOf(q)-b[1].indexOf(q)||a[0].localeCompare(b[0]))].slice(0,30)}
+  const qn=q.normalize('NFKC').toUpperCase();for(const[c,n]of Object.entries(all)){if(c===Q)ex.push([c,n]);else if(c.startsWith(Q))pre.push([c,n]);else if(n.includes(q)||n.normalize('NFKC').toUpperCase().includes(qn))nm.push([c,n])}
+  return[...ex,...pre.sort((a,b)=>a[0].length-b[0].length||a[0].localeCompare(b[0])),...nm.sort((a,b)=>a[1].normalize('NFKC').toUpperCase().indexOf(qn)-b[1].normalize('NFKC').toUpperCase().indexOf(qn)||a[0].localeCompare(b[0]))].slice(0,30)}
 const asOf=t=>t.asset||'stock';
 const unitOf=(a,code)=>a==='fx'?code:AS[a].u;
 const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};

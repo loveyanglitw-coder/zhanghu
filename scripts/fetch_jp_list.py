@@ -1,5 +1,5 @@
 # 從日本交易所（JPX）下載東證上市公司一覽，產生 data/jp.json（日股代號與名稱，給記帳時搜尋用）
-import json, datetime, urllib.request, urllib.parse, io, re
+import json, datetime, urllib.request, urllib.parse, io, re, unicodedata
 import pandas as pd
 
 PAGE = 'https://www.jpx.co.jp/markets/statistics-equities/misc/01.html'
@@ -20,7 +20,7 @@ mkt_col = [c for c in df.columns if '市場' in c][0]
 keep = ('プライム', 'スタンダード', 'グロース', 'ETF', 'ETN', 'REIT')
 rows = []
 for _, r in df.iterrows():
-    code, name, mkt = str(r[code_col]).strip(), str(r[name_col]).strip(), str(r[mkt_col])
+    code, name, mkt = str(r[code_col]).strip(), unicodedata.normalize('NFKC', str(r[name_col])).strip(), str(r[mkt_col])
     if not code or code == 'nan' or not any(k in mkt for k in keep):
         continue
     kind = 'ETF' if ('ETF' in mkt or 'ETN' in mkt) else 'REIT' if 'REIT' in mkt else ''
