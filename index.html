@@ -186,7 +186,7 @@ const asOf=t=>t.asset||'stock';
 const unitOf=(a,code)=>a==='fx'?code:AS[a].u;
 const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 
-let db=null,B=[],bid=null,A=[],T=[],PD=[],S={...DEF},ready={a:false,t:false},unsub=[],booksLoaded=false;
+let db=null,B=[],bid=null,A=[],T=[],PD=[],S={...DEF},ready={a:false,t:false,p:false},unsub=[],booksLoaded=false;
 let view='home',month=ym,rmonth=ym,filt='all';
 const st={};
 let ROOT='';const P=()=>ROOT+'books/'+bid;
@@ -637,8 +637,8 @@ document.addEventListener('change',async e=>{if(e.target.id!=='fullfile'||!e.tar
   confirmBox(`要匯入 ${j.books.length} 本帳本、${n} 筆紀錄嗎？相同編號的資料會被覆蓋，其他資料不變。`,()=>fullImport(j),'匯入')});
 async function fullExport(){status('準備備份檔…');try{const fs=firebase.firestore(),out={app:'帳務記錄簿',v:3,full:true,at:new Date().toISOString(),books:[]};
   const bs=await fs.collection(ROOT+'books').get();
-  for(const d of bs.docs){const base=ROOT+'books/'+d.id;const [a,t,st]=await Promise.all([fs.collection(base+'/accounts').get(),fs.collection(base+'/txns').get(),fs.doc(base+'/settings/main').get()]);
-    out.books.push({id:d.id,...d.data(),accounts:a.docs.map(x=>({id:x.id,...x.data()})),txns:t.docs.map(x=>({id:x.id,...x.data()})),settings:st.exists?st.data():null})}
+  for(const d of bs.docs){const base=ROOT+'books/'+d.id;const [a,t,st,pd]=await Promise.all([fs.collection(base+'/accounts').get(),fs.collection(base+'/txns').get(),fs.doc(base+'/settings/main').get(),fs.collection(base+'/pending').get()]);
+    out.books.push({id:d.id,...d.data(),accounts:a.docs.map(x=>({id:x.id,...x.data()})),txns:t.docs.map(x=>({id:x.id,...x.data()})),settings:st.exists?st.data():null,pending:pd.docs.map(x=>({id:x.id,...x.data()}))})}
   const n=out.books.reduce((k,b)=>k+b.txns.length,0),name='帳務記錄簿-備份-'+today()+'.json';
   const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),f=new File([blob],name,{type:'application/json'});
   status('');
@@ -650,11 +650,36 @@ async function fullImport(j){const ok=/^[A-Za-z0-9_\-.~:@+]{1,100}$/,fs=firebase
   const put=(path,d)=>ops.push([path,d]);
   for(const b of j.books){if(!ok.test(String(b.id)))continue;const base=ROOT+'books/'+b.id;
     put(base,{name:String(b.name||'帳本'),order:+b.order||0});
-    for(const c of ['accounts','txns'])for(const x of (b[c]||[])){if(!x||!ok.test(String(x.id))||x.id==='.'||x.id==='..')continue;const{id,...d}=x;put(base+'/'+c+'/'+id,d)}
+    for(const c of ['accounts','txns','pending'])for(const x of (b[c]||[])){if(!x||!ok.test(String(x.id))||x.id==='.'||x.id==='..')continue;const{id,...d}=x;put(base+'/'+c+'/'+id,d)}
     if(b.settings)put(base+'/settings/main',b.settings)}
   let done=0;try{for(let i=0;i<ops.length;i+=400){const bt=fs.batch();ops.slice(i,i+400).forEach(([p,d])=>bt.set(fs.doc(p),d));await bt.commit();done=Math.min(i+400,ops.length);status('匯入中… '+done+' / '+ops.length)}
     status('');toast('匯入完成：'+j.books.length+' 本帳本')}
   catch(e){console.error(e);status('');toast('匯入中斷（已完成 '+done+' 筆），請再匯入一次')}}
+
+/* ---------- 股利偵測：讀穩穩存 GitHub 專案每日更新的除權息資料，產生待確認股利 ---------- */
+let MKT=null,MKTp=null;const DIVDONE={};
+function loadMkt(){if(MKT)return Promise.resolve(MKT);if(MKTp)return MKTp;
+  const urls=['https://loveyanglitw-coder.github.io/wenwencun/data/market.json','https://raw.githubusercontent.com/loveyanglitw-coder/wenwencun/main/data/market.json'];
+  MKTp=(async()=>{for(const u of urls){try{const r=await fetch(u,{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.events){MKT=j;return j}}}catch(e){}}MKTp=null;return null})();return MKTp}
+const addDays=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+async function detectDivs(id){if(bid!==id||DIVDONE[id]||!ready.a||!ready.t||!ready.p)return;DIVDONE[id]=true;
+  const m=await loadMkt();if(!m||bid!==id){if(!m)DIVDONE[id]=false;return}
+  const td=today(),from=addDays(td,-90),ok=/^[A-Za-z0-9_\-]{1,100}$/;const pos={},names={};
+  for(const t of T){if(!t.code||!(t.kind==='buy'||t.kind==='sell'))continue;if(t.asset&&t.asset!=='stock')continue;
+    if(!(m.events[t.code]))continue;const k=t.account+'|'+t.code;(pos[k]=pos[k]||[]).push(t);if(t.sname)names[t.code]=t.sname}
+  const ops=[];
+  for(const[k,list]of Object.entries(pos)){const[aid,code]=k.split('|');if(!acct(aid))continue;
+    for(const e of m.events[code]||[]){const cash=+e.cash||0;if(!(cash>0)||!e.ex||e.ex>td||(e.pay||e.ex)<from)continue;
+      let sh=0;for(const t of list)if((t.date||'')<e.ex)sh+=(t.kind==='buy'?1:-1)*(+t.shares||0);if(!(sh>0))continue;
+      const pid=code+'_'+e.ex+'_'+aid;if(!ok.test(pid))continue;const ex=PD.find(p=>p.id===pid);
+      if(ex){if(ex.status==='pending'&&!ex.payDate&&e.pay)ops.push([pid,{payDate:e.pay},true]);continue}
+      const ref=e.pay||e.ex,near=t=>Math.abs((new Date(t.date)-new Date(ref))/864e5)<=20;
+      if(T.some(t=>t.kind==='in'&&t.code===code&&t.account===aid&&t.date&&near(t))){ops.push([pid,{status:'recorded',asset:'stock',code,account:aid,exDate:e.ex,payDate:e.pay||'',perShare:cash,createdAt:td},false]);continue}
+      const c=divCalc(sh,cash,10);const d={status:'pending',sharesOk:false,asset:'stock',code,sname:(m.prices?.[code]?.name)||names[code]||twName(code)||'',account:aid,exDate:e.ex,payDate:e.pay||'',perShare:cash,shares:sh,fee:10,...c,createdAt:td};
+      if(+e.stock>0)d.stockDiv=+e.stock;ops.push([pid,d,false])}}
+  if(!ops.length||bid!==id)return;
+  try{const fs=firebase.firestore();for(let i=0;i<ops.length;i+=400){const b=fs.batch();for(const[pid,d,merge]of ops.slice(i,i+400)){const r=fs.doc(P()+'/pending/'+pid);merge?b.update(r,d):b.set(r,d)}await b.commit()}}
+  catch(e){console.error('股利偵測寫入失敗',e);DIVDONE[id]=false}}
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   if(e.target.id==='sheet')return close();
@@ -754,14 +779,14 @@ function route(){const h=location.hash.slice(1);view=['home','list','report','se
 window.addEventListener('hashchange',route);
 
 /* ---------- data ---------- */
-function useBook(id){if(id===bid)return;unsub.forEach(u=>u());unsub=[];bid=id;ls.set('zh-book',id);A=[];T=[];PD=[];S={...DEF};ready={a:false,t:false};filt='all';render();
+function useBook(id){if(id===bid)return;unsub.forEach(u=>u());unsub=[];bid=id;ls.set('zh-book',id);A=[];T=[];PD=[];S={...DEF};ready={a:false,t:false,p:false};filt='all';render();
   const timer=setTimeout(()=>status('暫時連不到資料，顯示的內容可能不是最新'),10000);
   const done=()=>{if(ready.a&&ready.t){clearTimeout(timer);status('')}};
   const err=e=>{clearTimeout(timer);status(connMsg(e));console.error(e)};
   const upd=()=>{if(!isOpen())render();else st.dirty=true};
   unsub.push(C('accounts').onSnapshot(s=>{if(bid!==id)return;A=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)ready.a=true;done();upd()},err));
-  unsub.push(C('txns').onSnapshot(s=>{if(bid!==id)return;T=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)ready.t=true;done();upd()},err));
-  unsub.push(C('pending').onSnapshot(s=>{if(bid!==id)return;PD=s.docs.map(d=>({id:d.id,...d.data()}));upd()},()=>{}));
+  unsub.push(C('txns').onSnapshot(s=>{if(bid!==id)return;T=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)ready.t=true;done();upd();detectDivs(id)},err));
+  unsub.push(C('pending').onSnapshot(s=>{if(bid!==id)return;PD=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)ready.p=true;upd();detectDivs(id)},()=>{}));
   unsub.push(db.doc(P()+'/settings/main').onSnapshot(s=>{if(bid!==id)return;const v=s.exists?s.data():null;S={outCats:Array.isArray(v?.outCats)?v.outCats.map(String):DEF.outCats,inCats:Array.isArray(v?.inCats)?v.inCats.map(String):DEF.inCats,split:okSplit(v?.split),catAcct:Array.isArray(v?.catBind)?Object.fromEntries(v.catBind.filter(r=>r&&r.c&&r.a).map(r=>[String(r.c),String(r.a)])):(v?.catAcct&&typeof v.catAcct==='object')?Object.fromEntries(Object.entries(v.catAcct).map(([k,x])=>[String(k),String(x)])):{},recur:okRecur(v?.recur)};upd()},()=>{}));
 }
 let LOCAL=false;
