@@ -1,10 +1,18 @@
 # 從日本交易所（JPX）下載東證上市公司一覽，產生 data/jp.json（日股代號與名稱，給記帳時搜尋用）
-import json, datetime, urllib.request, io
+import json, datetime, urllib.request, urllib.parse, io, re
 import pandas as pd
 
-URL = 'https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xls'
-req = urllib.request.Request(URL, headers={'User-Agent': 'Mozilla/5.0'})
-raw = urllib.request.urlopen(req, timeout=60).read()
+PAGE = 'https://www.jpx.co.jp/markets/statistics-equities/misc/01.html'
+UA = {'User-Agent': 'Mozilla/5.0'}
+get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60).read()
+# 檔名可能改成 .xls 或 .xlsx，從頁面找出目前的連結
+html = get(PAGE).decode('utf-8', 'ignore')
+m = re.search(r'href="([^"]*data_j\.xlsx?)"', html)
+if not m:
+    raise SystemExit('找不到 data_j 下載連結')
+URL = urllib.parse.urljoin(PAGE, m.group(1))
+print('下載', URL)
+raw = get(URL)
 df = pd.read_excel(io.BytesIO(raw), dtype=str)
 code_col = [c for c in df.columns if 'コード' in c][0]
 name_col = [c for c in df.columns if '銘柄名' in c][0]

@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install pandas xlrd
+      - run: pip install pandas xlrd openpyxl
       - run: mkdir -p data && python scripts/fetch_jp_list.py
       - name: 提交
         run: |
