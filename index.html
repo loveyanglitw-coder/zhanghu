@@ -150,40 +150,69 @@ input.autod{background:#e6f6f6;transition:background .3s}
 .curseg{display:inline-flex;background:rgba(255,255,255,.14);border-radius:999px;padding:3px;gap:2px}
 .curseg button{border:0;background:none;color:rgba(255,255,255,.75);font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;min-height:32px;cursor:pointer}
 .curseg button.on{background:#fff;color:#14302a;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.lnpage h2 small{font-size:13px}
-.lnsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px 16px}.lnsum small{display:block;font-size:13px;color:var(--mute)}.lnsum b{font-size:clamp(14px,4.3vw,19px);display:block;overflow-wrap:anywhere}
-.cin{color:light-dark(#2a56a6,#8fb4ff)}.cmid{color:light-dark(#0f8a8a,#5fd1d1)}.cout{color:var(--coral)}
-.lnlink{border:0;background:none;color:var(--g2);font:600 15px inherit;cursor:pointer;min-height:36px}
-.lngrp{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}.lngrp.open .lnhead{background:light-dark(#e9efec,#1b2a26);border-bottom:1px solid var(--line)}
-.lnhead{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.lnhead .av{width:44px;height:44px;border-radius:12px;background:var(--g2);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}.lnhead .av.red{background:var(--coral)}
-.lnhead .main{flex:1;display:flex;flex-direction:column}.lnhead .main b{font-size:17px}.lnhead small{color:var(--mute);font-size:13px}.lnhead>b{font-size:18px}.lnhead .chev{color:var(--mute);font-size:20px;width:16px;text-align:center}
-.lnrow{padding:14px 16px;border-top:1px solid var(--line);cursor:pointer}.lnrow:first-of-type{border-top:0}
-.lnrow .l1{display:flex;align-items:center;gap:8px}.lnrow .l1 b{flex:1;font-size:16px}.lnrow .amt{font-weight:700;font-size:18px}
-.lnrow .l2{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin-top:4px}
-.lnbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:10px 0}.lnbar span{display:block;height:100%;background:var(--g2)}
-.lnbar .k-mid{background:light-dark(#0f8a8a,#5fd1d1)}.lnbar .k-in{background:light-dark(#2a56a6,#8fb4ff)}.lnbar .k-out{background:var(--coral)}
-.qa{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}.qa button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:600 14px inherit;cursor:pointer;padding:4px 10px;line-height:1.3}
-.qa .pay{color:var(--inc)}.qa .add{color:var(--coral)}.qa .del{color:var(--mute)}
-.lnchip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--mute);white-space:nowrap}
-.lnchip.mid{background:light-dark(#d9f1f1,#123636);color:light-dark(#0f7a7a,#5fd1d1)}.lnchip.in{background:light-dark(#e3ebfa,#1a2640);color:light-dark(#2a56a6,#8fb4ff)}.lnchip.out,.lnchip.late{background:light-dark(#fde5e1,#3a1a16);color:var(--coral)}
-.lnchip.soon{background:light-dark(#fff1d6,#3a2c10);color:light-dark(#9a6200,#f2c46b)}.lnchip.done{background:light-dark(#dff3e7,#12301f);color:var(--inc)}
-.lntop{display:flex;align-items:center;gap:8px;margin:16px 0 10px}
-.lnhero{background:var(--g);color:#fff;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:6px}.lnhero small{opacity:.8;font-size:13px}.lnhero .big{font:700 32px "Inter Tight",sans-serif}.lnhero .hr{display:flex;justify-content:space-between;font-size:14px}
-.lnbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.lnbtns.three{grid-template-columns:1fr 1fr 1fr;margin-top:16px}
-.lntbl{max-height:380px;overflow:auto}.lntbl table{width:100%;border-collapse:collapse;font-size:14px}.lntbl th,.lntbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.lntbl .r{text-align:right}.lntbl th{position:sticky;top:0;background:var(--card);font-size:12px;color:var(--mute)}
-.lntbl tr.next{background:light-dark(#fff8e6,#2b2410)}.stt{font-size:12px;color:var(--mute)}.stt.paid{color:var(--inc)}.stt.late{color:var(--coral)}.stt.part{color:light-dark(#9a6200,#f2c46b)}
-.lnev{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}.lnev:last-child{border-bottom:0}.lnev .main{flex:1;display:flex;flex-direction:column}.lnev small{color:var(--mute);font-size:13px}
-.lnform{display:flex;flex-direction:column;gap:12px}
-.lnseg{display:grid;background:light-dark(#e6ebe9,#1b2a26);border-radius:14px;padding:4px;gap:4px}.lnseg button{border:0;background:none;border-radius:10px;min-height:44px;font:600 15px inherit;color:var(--mute);cursor:pointer}
-.lnseg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.lf{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 16px 8px}.lf[hidden]{display:none}.lf label{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
-.lf input,.lf select{border:0;background:none;padding:2px 0;min-height:36px;width:100%;font-size:17px;box-shadow:none;outline:none}.lf input[type=date]{width:100%}
-.lnbig{font:700 28px "Inter Tight",sans-serif!important}
-.lnswrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 4px}.lnswrow small{display:block;color:var(--mute);font-size:13px}
-.lnsw{width:56px;height:32px;border-radius:999px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}.lnsw::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
-.lnsw[aria-checked=true]{background:var(--g2)}.lnsw[aria-checked=true]::after{left:27px}
-#lf-planbox{display:flex;flex-direction:column;gap:12px;margin-top:8px}#lf-planbox[hidden]{display:none}.ck{display:flex;gap:8px;align-items:center;font-size:14px}.ck[hidden]{display:none}.ck input{width:20px;min-height:20px}
+.dbk{--bg:light-dark(#F3F5F2,#0F1614);--card:light-dark(#FFFFFF,#18221F);--sunk:light-dark(#E6ECE9,#22302B);--line:light-dark(#DCE3DF,#2B3A35);--line2:light-dark(#EDF1EE,#22302B);
+ --ink:light-dark(#14211C,#E6EEEA);--muted:light-dark(#5B6B64,#98A9A2);--accent:light-dark(#0E6B56,#4FB79C);--accent-ink:light-dark(#FFFFFF,#0B1411);--hero:light-dark(#14211C,#0A110F);--hero-ink:#FFFFFF;--hero-muted:light-dark(#B9C7C1,#A9BAB3);
+ --in:light-dark(#2F5DA8,#7FA2E6);--out:light-dark(#C8302A,#FF6B61);--mid:light-dark(#0E8F9E,#4CC3CF);--gold:light-dark(#A86A12,#E2A84A);--gold-soft:light-dark(#FBF3E6,#2C2416);--ok:light-dark(#17803F,#41C47C);
+ --f-num:"Inter Tight",Inter,"Noto Sans TC",system-ui,sans-serif;
+ max-width:480px;margin:0 auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:12px;color:var(--ink);font-size:15px;line-height:1.5}
+.dbk.dbk-sheet{padding:0;max-width:none}
+.dbk [hidden]{display:none!important}
+.dbk button,.dbk input,.dbk select,.dbk textarea{font:inherit;color:inherit}.dbk button{cursor:pointer}
+.dbk .num{font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dbk .cin{color:var(--in)}.dbk .cout{color:var(--out)}.dbk .cmid{color:var(--mid)}.dbk .cok{color:var(--ok)}
+.dbk .top{display:flex;align-items:center;gap:4px;min-height:52px}.dbk .top h1{margin:0;font-size:21px;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dbk .ibtn{width:44px;height:44px;border:0;background:transparent;display:grid;place-items:center;border-radius:12px;color:var(--ink);flex:none;padding:0;min-height:0}.dbk .ibtn svg{width:22px;height:22px}
+.dbk .card{background:var(--card);border-radius:16px;border:0}.dbk .pad{padding:14px 16px}
+.dbk .h2row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:8px 4px 0}.dbk .h2row h2{margin:0;font-size:17px;font-weight:700;display:block}
+.dbk .h2row button{border:0;background:none;color:var(--accent);font-size:13px;padding:4px;min-height:0}
+.dbk .small{font-size:12px;color:var(--muted)}
+.dbk .hero{background:var(--hero);color:var(--hero-ink);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}.dbk .hero .lbl{font-size:13px;color:var(--hero-muted)}
+.dbk .hero .big{font:700 36px/1.1 var(--f-num);letter-spacing:-1px}.dbk .hrow{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:8px}.dbk .hrow>span:first-child{color:var(--hero-muted)}
+.dbk .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+.dbk .kv{display:flex;flex-direction:column;gap:2px;min-width:0}.dbk .kv .k{font-size:12px;color:var(--muted)}.dbk .kv .v{font:600 17px var(--f-num);overflow-wrap:anywhere}.dbk .kv .s{font-size:11px;color:var(--muted)}
+.dbk .seg{display:grid;gap:4px;background:var(--sunk);padding:4px;border-radius:12px}
+.dbk .seg button{height:38px;min-height:0;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:500;font-size:14px;padding:0 2px}
+.dbk .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,33,28,.16)}
+.dbk .list{background:var(--card);border-radius:16px;display:flex;flex-direction:column}
+.dbk .row{display:flex;align-items:center;gap:12px;padding:12px 16px;border:0;border-bottom:1px solid var(--line2);min-width:0;width:100%;background:transparent;text-align:left;color:var(--ink);border-radius:0}
+.dbk .row:last-child{border-bottom:0}.dbk .row.tap{cursor:pointer}.dbk .row.tap:hover{background:var(--sunk)}
+.dbk .row.card{border-radius:16px}.dbk .row .main{flex:1;min-width:0;display:flex;flex-direction:column}.dbk .row .t{font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dbk .row .st{font-size:12px;color:var(--muted)}.dbk .row .chev,.dbk .bhead .chev{color:var(--muted);width:18px;height:18px;flex:none}
+.dbk .av{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:14px;font-weight:700;flex:none;color:#fff}
+.dbk .bar{height:8px;border-radius:999px;background:var(--sunk);overflow:hidden;display:block;margin:0}.dbk .bar>span{display:block;height:100%;border-radius:999px}
+.dbk .btn{height:48px;min-height:0;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);width:100%}
+.dbk .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.dbk .btn.small{height:36px;border-radius:10px;font-size:13px;padding:0 12px;width:auto}.dbk .btn.danger{color:var(--out);border-color:var(--out)}
+.dbk .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dbk .field{display:flex;flex-direction:column;gap:4px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);min-width:0}
+.dbk .field:focus-within{border:2px solid var(--accent);padding:9px 13px}.dbk .field label{font-size:12px;color:var(--muted);margin:0}
+.dbk .field input,.dbk .field select{border:0;padding:0;background:transparent;outline:none;width:100%;min-width:0;font-size:16px;min-height:0;box-shadow:none;border-radius:0;height:auto}
+.dbk .field input[type=date]{width:100%}.dbk .field input.bignum{font:700 26px var(--f-num)}
+.dbk .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.dbk .ck{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mid);padding:2px 4px}.dbk .ck input{width:18px;height:18px;min-height:0;accent-color:var(--accent)}
+.dbk .chip{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap;display:inline-block;border:0;min-height:0;background:var(--sunk);color:var(--muted)}
+.dbk .chip.in{color:var(--in);background:color-mix(in srgb,var(--in) 13%,transparent)}.dbk .chip.out{color:var(--out);background:color-mix(in srgb,var(--out) 13%,transparent)}
+.dbk .chip.mid{color:var(--mid);background:color-mix(in srgb,var(--mid) 13%,transparent)}.dbk .chip.oth{color:var(--muted);background:var(--sunk)}
+.dbk .chip.done{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}.dbk .chip.late{color:#fff;background:var(--out)}.dbk .chip.soon{color:var(--gold);background:var(--gold-soft)}
+.dbk .empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:14px}
+.dbk table.sch{width:100%;border-collapse:collapse;font-size:14px}.dbk .sch th,.dbk .sch td{padding:8px 12px;border-top:1px solid var(--line2);text-align:left}.dbk .sch th{color:var(--muted);font-weight:400;font-size:12px;border-top:0}
+.dbk .sch .r{text-align:right}.dbk .sch tr.next td{background:var(--gold-soft)}
+.dbk .stt{font-size:12px;white-space:nowrap}.dbk .stt.paid{color:var(--ok)}.dbk .stt.late{color:var(--out);font-weight:700}.dbk .stt.part{color:var(--mid)}.dbk .stt.todo{color:var(--muted)}
+.dbk .del{width:32px;height:32px;min-height:0;border:0;background:none;color:var(--muted);border-radius:8px;font-size:18px;flex:none;padding:0}.dbk .del:hover{background:var(--sunk);color:var(--out)}
+.dbk .switch{width:46px;height:28px;min-height:0;border-radius:999px;background:var(--line);position:relative;border:0;flex:none;padding:0}
+.dbk .switch::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:999px;background:#fff;transition:left .15s}
+.dbk .switch[aria-checked="true"]{background:var(--accent)}.dbk .switch[aria-checked="true"]::after{left:21px}
+.dbk .pname{flex:1;border:1px solid transparent;border-radius:8px;padding:6px 8px;background:transparent;font-size:15px;min-height:0;box-shadow:none}.dbk .pname:hover,.dbk .pname:focus{border-color:var(--line);background:var(--card)}
+.dbk .drow{padding:12px 16px;border-bottom:1px solid var(--line2);display:flex;flex-direction:column;gap:6px;cursor:pointer}.dbk .drow:last-child{border-bottom:0}
+.dbk .drow .l1{display:flex;align-items:center;gap:8px}.dbk .drow .l1 b{font-size:15px}.dbk .drow .l1 .amt{margin-left:auto;font:700 17px var(--f-num)}
+.dbk .drow .l2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.dbk .qa{display:flex;gap:8px}.dbk .qa button{flex:1;height:34px;min-height:0;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:500;padding:0 6px}
+.dbk .qa button.del2{flex:0 0 auto;padding:0 12px;color:var(--muted)}.dbk .qa button.del2:hover{color:var(--out);border-color:var(--out)}.dbk .qa button.pay{color:var(--ok)}.dbk .qa button.add{color:var(--out)}
+.dbk .bgrp{background:var(--card);border-radius:16px;overflow:hidden}
+.dbk .bhead{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;background:var(--card);text-align:left;color:var(--ink);min-height:0}
+.dbk .bgrp.open .bhead{background:var(--sunk);border-bottom:1px solid var(--line)}.dbk .bhead .main{flex:1;min-width:0;display:flex;flex-direction:column}.dbk .bhead .t{font-weight:700;font-size:16px}
+.dbk .bhead .chev{transition:transform .15s}.dbk .bgrp.open .bhead .chev{transform:rotate(90deg)}
+.dbk textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);font-size:14px}
 </style>
 </head>
 <body>
@@ -427,7 +456,7 @@ function vSettings(){
   <h2>收入自動分配 <button class="btn ghost" data-act="split" style="min-height:40px">設定</button></h2><div class="card" style="padding:14px"><p class="note" style="margin:0">${splitDesc(S.split)}</p></div>
   <h2>定期收支提醒 <button class="btn ghost" data-act="rcedit" data-key="" style="min-height:40px">＋ 新增</button></h2><div class="card">${recurDesc()}</div>
   ${catEditor('outCats','支出分類')}${catEditor('inCats','收入分類')}
-  ${xlCard()}<h2>帳號</h2><div class="card" style="padding:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="note" style="margin:0">已登入：${esc(ME?.email||'')}</span><button class="btn ghost" data-act="logout">登出</button></div><h2>備份</h2><div class="card" style="padding:14px"><p class="note" style="margin-top:0">${LOCAL?'<b>資料只存在這台裝置</b>，換手機前請先匯出 Excel 或複製備份，到新手機打開後用「貼上還原」。':'資料存在雲端，換手機用同一組 Email 登入就在。'}</p><p class="note">「下載備份檔」會把全部帳本（帳戶、收支紀錄、分類與定期收支設定）存成一個檔案；換手機或換帳號時，登入後按「匯入備份檔」選這個檔案就能還原（相同編號會覆蓋，其他不變）。「匯出 Excel」是給人看的明細表，不能匯回 App。</p>
+  ${xlCard()}<h2>借款</h2><div class="card"><button class="acct" data-ln="lnset" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left"><div class="nm" style="flex:1"><b>借款設定</b><span>帳戶與對象、所屬銀行、借款備份與匯出</span></div><span style="color:var(--mute);font-size:20px">›</span></button></div><h2>帳號</h2><div class="card" style="padding:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="note" style="margin:0">已登入：${esc(ME?.email||'')}</span><button class="btn ghost" data-act="logout">登出</button></div><h2>備份</h2><div class="card" style="padding:14px"><p class="note" style="margin-top:0">${LOCAL?'<b>資料只存在這台裝置</b>，換手機前請先匯出 Excel 或複製備份，到新手機打開後用「貼上還原」。':'資料存在雲端，換手機用同一組 Email 登入就在。'}</p><p class="note">「下載備份檔」會把全部帳本（帳戶、收支紀錄、分類與定期收支設定）存成一個檔案；換手機或換帳號時，登入後按「匯入備份檔」選這個檔案就能還原（相同編號會覆蓋，其他不變）。「匯出 Excel」是給人看的明細表，不能匯回 App。</p>
   <div class="acts" style="margin-top:8px"><button class="btn" data-act="xlsx">匯出 Excel</button><button class="btn ghost" data-act="export">複製備份</button><button class="btn" data-act="fullexp">下載備份檔（全部帳本）</button><button class="btn ghost" data-act="fullimp">匯入備份檔</button><input type="file" id="fullfile" accept=".json,application/json" style="display:none"><button class="btn ghost" data-act="import">貼上還原</button></div></div></div>`}
 
 function render(){
@@ -435,7 +464,7 @@ function render(){
   const v={home:vHome,list:vList,report:vReport,loans:vLoans,settings:vSettings}[view]||vHome;
   $('#app').innerHTML=v();
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
-  $('#fab').style.display=db?'':'none';
+  $('#fab').style.display=db&&!(view==='loans'&&LV.page)?'':'none';
 }
 
 /* ---------- sheets ---------- */
@@ -792,43 +821,50 @@ function bankOf(n){const p=LPT.find(x=>x.name===n);if(p&&p.bank)return p.bank;le
 const lnKind=d=>{const a=lnMine(d.from),b=lnMine(d.to);return a&&b?'mid':a?'in':b?'out':'oth'};
 const LNKL={mid:'帳戶間',in:'欠我',out:'我欠',oth:'他人之間'};
 const lnList=()=>LN.map(lnNorm);
-const LV={id:null,open:{}};
-function lnDueChip(d){if(lnDone(d))return'<span class="lnchip done">已結清</span>';
+const LNI={back:'<path d="M15 18l-6-6 6-6"/>',right:'<path d="M9 6l6 6-6 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
+const lic=(n,sw=1.8)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LNI[n]}</svg>`;
+const lkv=(k,v,c,s)=>`<div class="kv"><span class="k">${k}</span><span class="v ${c||''}">${v}</span>${s?`<span class="s">${s}</span>`:''}</div>`;
+const lseg=(items,cur,act)=>`<div class="seg" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([v,l])=>`<button type="button" data-ln="${act}:${v}" aria-pressed="${v===cur}">${l}</button>`).join('')}</div>`;
+const LKC={in:'in',out:'out',mid:'mid',oth:'muted'};
+const LV={id:null,page:null,from:null,open:{}};
+function lnDueChip(d){if(lnDone(d))return'<span class="chip done">已結清</span>';
   if(d.plan){const rows=lnSched(d),nx=rows.find(r=>r.st!=='paid');if(!nx)return'';const late=rows.filter(r=>r.st==='late'||(r.st==='part'&&r.date<today())).length,n=daysTo(nx.date);
-    return late?`<span class="lnchip late">${late} 期逾期</span>`:n<=7?`<span class="lnchip soon">第 ${nx.k} 期${n?n+' 天後':'今天'}到期</span>`:`<span class="lnchip">第 ${nx.k} 期 ${md(nx.date)}</span>`}
-  if(!d.due)return'';const n=daysTo(d.due);return n<0?`<span class="lnchip late">逾期 ${-n} 天</span>`:n<=7?`<span class="lnchip soon">${n?n+' 天後到期':'今天到期'}</span>`:`<span class="lnchip">${md(d.due)} 到期</span>`}
+    return late?`<span class="chip late">${late} 期逾期</span>`:n<=7?`<span class="chip soon">第 ${nx.k} 期${n?n+' 天後':'今天'}到期</span>`:`<span class="chip oth">第 ${nx.k} 期 ${md(nx.date)}</span>`}
+  if(!d.due)return'';const n=daysTo(d.due);return n<0?`<span class="chip late">逾期 ${-n} 天</span>`:n<=7?`<span class="chip soon">${n?n+' 天後到期':'今天到期'}</span>`:`<span class="chip oth">${md(d.due)} 到期</span>`}
 function lnRow(d,who){const p=lnPaid(d),k=lnKind(d),nx=d.plan?lnNext(d):null,info=[esc(d.title||'未填項目')];
   if(d.plan){const rows=lnSched(d);info.push(`分期 ${rows.filter(r=>r.st==='paid').length}/${rows.length}`)}
   if(p>0)info.push('已還 '+esc(lm(p,d)));if(d.adds.length)info.push('增加 '+d.adds.length+' 次');
-  return`<div class="lnrow" data-ln="open:${esc(d.id)}" role="button" tabindex="0">
-   <div class="l1"><b>${esc(who)}</b>${k==='mid'?'<span class="lnchip mid">帳戶間</span>':''}<span class="amt num">${esc(lm(lnRemain(d),d))}</span></div>
-   <div class="l2"><span>${info.join('・')}</span>${lnDueChip(d)}</div>
-   <div class="lnbar"><span style="width:${lnProg(d)}%" class="k-${k}"></span></div>
-   <div class="qa"><button class="pay" data-ln="pay:${esc(d.id)}">還款${nx?'（本期 '+esc(lm(nx.left,d))+'）':''}</button><button class="add" data-ln="add:${esc(d.id)}">增加借款</button><button class="del" data-ln="qdel:${esc(d.id)}" aria-label="刪除這筆借款">刪除</button></div></div>`}
-function lnGroup(key,title,sub,amtCls,amt,list,who,red){const op=!!LV.open[key];
+  return`<div class="drow" data-ln="open:${esc(d.id)}" tabindex="0" role="button">
+    <div class="l1"><b>${esc(who)}</b>${k==='mid'?'<span class="chip mid">帳戶間</span>':''}<span class="amt num">${esc(lm(lnRemain(d),d))}</span></div>
+    <div class="l2"><span>${info.join('・')}</span>${lnDueChip(d)}</div>
+    <div class="bar"><span style="width:${lnProg(d)}%;background:var(--${lnDone(d)?'ok':LKC[k]})"></span></div>
+    <div class="qa">${lnDone(d)?'':`<button class="pay" data-ln="pay:${esc(d.id)}">還款${nx?'（本期 '+esc(lm(nx.left,d))+'）':''}</button><button class="add" data-ln="add:${esc(d.id)}">增加借款</button>`}<button class="del2" data-ln="qdel:${esc(d.id)}" aria-label="刪除這筆借款">刪除</button></div></div>`}
+function lnGroup(key,title,sub,amtHtml,list,who,c){const op=!!LV.open[key];
   const srt=[...list].sort((x,y)=>lnSortKey(x)<lnSortKey(y)?-1:lnSortKey(x)>lnSortKey(y)?1:lnRemain(y)-lnRemain(x));
-  return`<div class="lngrp ${op?'open':''}"><button class="lnhead" data-ln="grp:${esc(key)}" aria-expanded="${op}"><span class="av ${red?'red':''}">${esc([...title][0]||'?')}</span>
-   <span class="main"><b>${esc(title)}</b><small>${sub}</small></span><b class="num ${amtCls}">${esc(fmt(amt))}</b><span class="chev">${op?'⌄':'›'}</span></button>
-   ${op?srt.map(d=>lnRow(d,who(d))).join(''):''}</div>`}
-function vLoans(){if(LV.id)return vLoanDetail(LV.id);
-  const all=lnList(),open=all.filter(d=>!lnDone(d)),done=all.filter(lnDone);const S2=(l)=>l.reduce((s,d)=>s+ltw(lnRemain(d),d),0);
+  return`<div class="bgrp ${op?'open':''}"><button class="bhead" data-ln="grp:${esc(key)}" aria-expanded="${op}">
+    <span class="av" style="background:${c}">${esc([...title][0]||'?')}</span>
+    <span class="main"><span class="t">${esc(title)}</span><span class="small">${sub}</span></span>${amtHtml}
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${LNI.right}</svg></button>
+    ${op?srt.map(d=>lnRow(d,who(d))).join(''):''}</div>`}
+const lnTop=(t,back,extra='')=>`<div class="top">${back?`<button class="ibtn" data-ln="back" aria-label="返回">${lic('back',2)}</button>`:''}<h1>${t}</h1>${extra}${back?'':`<button class="ibtn" data-ln="lnset" aria-label="借款設定">${lic('gear')}</button>`}</div>`;
+function vLoans(){if(LV.page==='settings')return vLoanSettings();if(LV.id)return vLoanDetail(LV.id);
+  const all=lnList(),open=all.filter(d=>!lnDone(d)),done=all.filter(lnDone);const S2=l=>l.reduce((s,d)=>s+ltw(lnRemain(d),d),0);
   const banks={};for(const d of open){if(!lnMine(d.from))continue;const b=bankOf(d.from);(banks[b]=banks[b]||[]).push(d)}
   const groups=Object.entries(banks).map(([b,l])=>{const multi=new Set(l.map(d=>d.from)).size>1||l.some(d=>d.from!==b);
     return{key:'b:'+b,title:b,list:l,tot:S2(l),mid:l.filter(d=>lnMine(d.to)).length,who:d=>multi?`${d.to}（欠 ${d.from}）`:d.to}}).sort((a,b)=>b.tot-a.tot);
   const out=open.filter(d=>lnKind(d)==='out'),oth=open.filter(d=>lnKind(d)==='oth');
-  const sR=groups.reduce((s,g)=>s+g.tot,0),sM=S2(open.filter(d=>lnKind(d)==='mid')),sP=S2(out);
+  const sR=groups.reduce((s,g)=>s+g.tot,0),sP=S2(out);
   const idle=[...new Set(myNames().filter(n=>n!=='我').map(bankOf))].filter(b=>!banks[b]);
   const allOpen=groups.length&&groups.every(g=>LV.open[g.key]);
-  return`<div class="wrap lnpage"><h2 style="margin-top:16px">借款</h2>
-  <div class="card lnsum"><div><small>各銀行借出未收</small><b class="num cin">${esc(fmt(sR))}</b></div><div><small>其中帳戶間</small><b class="num cmid">${esc(fmt(sM))}</b></div><div><small>我欠外人</small><b class="num cout">${esc(fmt(sP))}</b></div></div>
-  <h2>依借出銀行${groups.length?`<button class="lnlink" data-ln="allgrp">${allOpen?'全部收合':'全部展開'}</button>`:''}</h2>
-  ${groups.length?groups.map(g=>lnGroup(g.key,g.title,`${g.list.length} 筆${g.mid?'・其中 '+g.mid+' 筆帳戶間':''}`,'cin',g.tot,g.list,g.who)).join(''):`<div class="card"><div class="empty">目前沒有借出未收的款項</div></div>`}
-  ${idle.length?`<p class="note">沒有借出：${idle.map(esc).join('、')}</p>`:''}
-  ${out.length?`<h2>向外人借的</h2>${lnGroup('out','我欠外人',`${out.length} 筆・向外人借`,'cout',sP,out,d=>`${d.to} 欠 ${d.from}`,true)}`:''}
-  ${oth.length?`<h2>他人之間</h2>${lnGroup('oth','他人之間',`${oth.length} 筆`,'',S2(oth),oth,d=>`${d.to} 欠 ${d.from}`)}`:''}
-  ${done.length?`<h2>已結清</h2>${lnGroup('done','已結清',`${done.length} 筆`,'',0,done,d=>`${d.to} 欠 ${d.from}`)}`:''}
-  <button class="btn ghost" style="width:100%;margin-top:8px" data-ln="dbimp">匯入債務小本的備份</button>
-  <p class="note">按右下角 ＋ 記一筆借款。帳戶之間互借只記在借出（被欠）的銀行。點標題展開，點一筆看明細。借款紀錄不會影響帳戶餘額和收支報表；外幣借款的合計依最新匯率換算成台幣。</p></div>`}
+  return`<div class="dbk">${lnTop('借款')}
+  <div class="card pad grid3">${lkv('各銀行借出未收',esc(fmt(sR)),'cin')}${lkv('其中帳戶間',esc(fmt(S2(open.filter(d=>lnKind(d)==='mid')))),'cmid')}${lkv('我欠外人',esc(fmt(sP)),'cout')}</div>
+  <div class="h2row"><h2>依借出銀行</h2>${groups.length?`<button data-ln="allgrp">${allOpen?'全部收合':'全部展開'}</button>`:''}</div>
+  ${groups.length?groups.map(g=>lnGroup(g.key,g.title,`${g.list.length} 筆${g.mid?'・其中 '+g.mid+' 筆帳戶間':''}`,`<b class="num cin" style="font-size:17px">${esc(fmt(g.tot))}</b>`,g.list,g.who,'var(--accent)')).join(''):`<div class="card"><div class="empty">目前沒有借出未收的款項</div></div>`}
+  ${idle.length?`<div class="small" style="padding:0 4px">沒有借出：${idle.map(esc).join('、')}</div>`:''}
+  ${out.length?`<div class="h2row"><h2>向外人借的</h2></div>${lnGroup('out','我欠外人',`${out.length} 筆・向外人借`,`<b class="num cout" style="font-size:17px">${esc(fmt(sP))}</b>`,out,d=>`${d.to} 欠 ${d.from}`,'var(--out)')}`:''}
+  ${oth.length?lnGroup('oth','他人之間',`${oth.length} 筆`,`<b class="num" style="font-size:17px">${esc(fmt(S2(oth)))}</b>`,oth,d=>`${d.to} 欠 ${d.from}`,'var(--muted)'):''}
+  ${done.length?`<div class="h2row"><h2>已結清</h2></div>${lnGroup('done','已結清',`${done.length} 筆`,'',done,d=>`${d.to} 欠 ${d.from}`,'var(--ok)')}`:''}
+  <div class="small" style="padding:0 4px">帳戶之間互借只記在借出（被欠）的銀行。點標題展開，點一筆看明細。按右下角 ＋ 記一筆借款。借款紀錄不會影響帳戶餘額與收支；外幣借款合計依最新匯率換算成台幣。</div></div>`}
 function vLoanDetail(id){const d=lnList().find(x=>x.id===id);if(!d){LV.id=null;return vLoans()}
   const p=lnPaid(d),tot=lnTotal(d),pct=lnProg(d),done=lnDone(d),k=lnKind(d),bl=isBankLoan(d),rows=lnSched(d),nx=rows.find(r=>r.st!=='paid');
   const ev=[{t:'base',date:d.date,amt:+d.amount,note:'原始借款',o:0}].concat(d.adds.map(x=>({t:'add',id:x.id,date:x.date,amt:x.amt,note:x.note||'增加借款',o:1})))
@@ -837,40 +873,78 @@ function vLoanDetail(id){const d=lnList().find(x=>x.id===id);if(!d){LV.id=null;r
   const STL={paid:bl?'已繳':'已還',part:bl?'部分繳':'部分還',late:'逾期',todo:'未到期'},EV={month:'每月','2week':'每兩週',week:'每週'};
   let sch='';
   if(bl){const L=loanOf(d),paidInt=rows.filter(r=>r.st==='paid'||r.st==='part').reduce((s,r)=>s+Math.min(r.int,r.got),0);
-    sch=`<h2>貸款攤還表<button class="lnlink" data-ln="edit:${esc(d.id)}:plan">修改貸款 ›</button></h2>
-    <div class="card lnsum"><div><small>年利率</small><b class="num">${d.plan.rate}%</b></div><div><small>本期應繳</small><b class="num">${nx?esc(lm(nx.left,d)):'—'}</b>${nx?`<small>${roc(nx.date)} 繳・本金 ${esc(lm(nx.prin,d))}＋息 ${esc(lm(nx.int,d))}</small>`:''}</div><div><small>預估總利息</small><b class="num">${esc(lm(L.totInt,d))}</b><small>已繳息約 ${esc(lm(paidInt,d))}</small></div></div>
-    <div class="card lntbl"><table><thead><tr><th>期</th><th>繳款日（民國）</th><th class="r">應繳</th><th class="r">本金／利息</th><th class="r">剩餘本金</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr class="${nx&&r.k===nx.k?'next':''}"><td class="num">${r.k}</td><td><span class="num">${roc(r.date)}</span><br><span class="stt ${r.st==='part'&&r.date<today()?'late':r.st}">${STL[r.st]}${r.extra>0.5?' 多繳 '+esc(lm(r.extra,d)):''}${r.st==='part'?' 差 '+esc(lm(r.left,d)):''}</span></td><td class="r num">${esc(lm(r.amt,d))}</td><td class="r num"><small>${esc(lm(r.prin,d))}<br>${esc(lm(r.int,d))}</small></td><td class="r num">${esc(lm(r.bal,d))}</td></tr>`).join('')}
-    </tbody></table></div><p class="note">本息平均攤還，共 ${d.plan.n} 期。多繳的錢會直接扣本金，期數不變，之後每月應繳自動重算。金額為估算，實際以銀行帳單為準；繳款時請填實際扣款金額。</p>`}
-  else if(d.plan){sch=`<h2>分期還款表<button class="lnlink" data-ln="edit:${esc(d.id)}:plan">修改分期 ›</button></h2>
-    <div class="card lntbl"><table><thead><tr><th>期</th><th>還款日</th><th class="r">應還</th><th class="r">狀態</th></tr></thead><tbody>
+    sch=`<div class="h2row"><h2>貸款攤還表</h2><button data-ln="edit:${esc(d.id)}:plan">修改貸款 ›</button></div>
+    <div class="card pad grid3">${lkv('年利率',d.plan.rate+'%')}${lkv('本期應繳',nx?esc(lm(nx.left,d)):'—','',nx?`${roc(nx.date)} 繳・本金 ${esc(lm(nx.prin,d))}＋息 ${esc(lm(nx.int,d))}`:'')}${lkv('預估總利息',esc(lm(L.totInt,d)),'',`已繳息約 ${esc(lm(paidInt,d))}`)}</div>
+    <div class="card" style="max-height:380px;overflow-y:auto"><table class="sch"><thead><tr><th>期</th><th>繳款日（民國）</th><th class="r">應繳</th><th class="r">本金／利息</th><th class="r">剩餘本金</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr class="${nx&&r.k===nx.k?'next':''}"><td class="num">${r.k}</td><td><span class="num">${roc(r.date)}</span><br><span class="stt ${r.st==='part'&&r.date<today()?'late':r.st}">${STL[r.st]}${r.extra>0.5?' 多繳 '+esc(lm(r.extra,d)):''}${r.st==='part'?' 差 '+esc(lm(r.left,d)):''}</span></td><td class="r num">${esc(lm(r.amt,d))}</td><td class="r num small">${esc(lm(r.prin,d))}<br>${esc(lm(r.int,d))}</td><td class="r num">${esc(lm(r.bal,d))}</td></tr>`).join('')}
+    </tbody></table></div><div class="small" style="padding:0 4px">本息平均攤還，共 ${d.plan.n} 期。多繳的錢會直接扣本金，期數不變，之後每月應繳自動重算。金額為估算，實際以銀行帳單為準；繳款時請填實際扣款金額。</div>`}
+  else if(d.plan){sch=`<div class="h2row"><h2>分期還款表</h2><button data-ln="edit:${esc(d.id)}:plan">修改分期 ›</button></div>
+    <div class="card" style="max-height:340px;overflow-y:auto"><table class="sch"><thead><tr><th>期</th><th>還款日</th><th class="r">應還</th><th class="r">狀態</th></tr></thead><tbody>
     ${rows.map(r=>`<tr class="${nx&&r.k===nx.k?'next':''}"><td class="num">${r.k}</td><td class="num">${r.date}</td><td class="r num">${esc(lm(r.amt,d))}</td><td class="r"><span class="stt ${r.st==='part'&&r.date<today()?'late':r.st}">${STL[r.st]}${r.st==='part'?' 差 '+esc(lm(r.left,d)):''}</span></td></tr>`).join('')}
-    </tbody></table></div><p class="note">${EV[d.plan.every]}一期，共 ${rows.length} 期${d.plan.per>0?'，每期固定 '+esc(lm(d.plan.per,d)):''}</p>`}
-  else if(!done)sch=`<button class="btn ghost" style="width:100%;margin-top:12px" data-ln="edit:${esc(d.id)}:plan">設定分期還款</button>`;
-  return`<div class="wrap lnpage"><div class="lntop"><button class="ib" data-ln="back" aria-label="返回">‹</button><h2 style="margin:0;flex:1">${esc(d.to)} 欠 ${esc(d.from)}</h2><span class="lnchip ${k}">${LNKL[k]}</span></div>
-  <section class="lnhero"><small>${esc(d.title||'未填項目')}・借款日 ${esc(d.date)}${lnCur(d)!=='TWD'?'・'+CURS[lnCur(d)].n:''}</small>
-   <div class="big num">${done?'已結清':esc(lm(lnRemain(d),d))}</div>${bl&&!done?'<small>剩餘本金</small>':''}
-   <small>${done?'這筆已還完':nx?`下一期：第 ${nx.k} 期 ${bl?roc(nx.date):md(nx.date)} 應${bl?'繳':'還'} ${esc(lm(nx.left,d))}`:d.due?`約定 ${esc(d.due)} 還清`:'尚未還清'}</small>
-   <div class="lnbar" style="background:rgba(255,255,255,.18)"><span style="width:${pct}%;background:${done?'#6BD894':'#F2C46B'}"></span></div>
-   <div class="hr"><span>總額</span><span class="num">${esc(lm(tot,d))}</span></div>
-   ${d.adds.length?`<div class="hr"><span>本金＋增加 ${d.adds.length} 次</span><span class="num">${esc(lm(d.amount,d))} ＋ ${esc(lm(lnAdded(d),d))}</span></div>`:''}
-   <div class="hr"><span>${bl?'已還本金':'已還'}（${pct}%）</span><span class="num" style="color:#6BD894">${esc(lm(bl?Math.max(0,tot-lnRemain(d)):p,d))}</span></div>
-   ${bl?`<div class="hr"><span>累計已繳（含利息）</span><span class="num">${esc(lm(p,d))}</span></div>`:''}
-   ${lnCur(d)!=='TWD'&&!done?`<div class="hr"><span>約合台幣</span><span class="num">${esc(fmt(ltw(lnRemain(d),d)))}</span></div>`:''}</section>
-  ${done?'':`<div class="lnbtns"><button class="btn" data-ln="pay:${esc(d.id)}">記一筆還款</button><button class="btn ghost" data-ln="add:${esc(d.id)}">增加借款</button></div>`}
+    </tbody></table></div><div class="small" style="padding:0 4px">${EV[d.plan.every]}一期，共 ${rows.length} 期${d.plan.per>0?'，每期固定 '+esc(lm(d.plan.per,d)):''}</div>`}
+  else if(!done)sch=`<button class="btn" data-ln="edit:${esc(d.id)}:plan">設定分期還款</button>`;
+  return`<div class="dbk">${lnTop(`${esc(d.to)} 欠 ${esc(d.from)}`,true,`<span class="chip ${k}">${LNKL[k]}</span>`)}
+  <section class="hero">
+    <div><div class="lbl">${esc(d.title||'未填項目')}・借款日 ${esc(d.date)}${lnCur(d)!=='TWD'?'・'+CURS[lnCur(d)].n:''}</div><div class="big">${done?'已結清':esc(lm(lnRemain(d),d))}</div>${bl&&!done?'<div class="lbl" style="margin-top:-4px">剩餘本金</div>':''}
+      <div class="lbl">${done?'這筆已還完':nx?`下一期：第 ${nx.k} 期 ${bl?roc(nx.date):md(nx.date)} 應${bl?'繳':'還'} ${esc(lm(nx.left,d))}`:d.due?`約定 ${esc(d.due)} 還清`:'尚未還清'}</div></div>
+    <div class="bar" style="background:rgba(255,255,255,.15)"><span style="width:${pct}%;background:${done?'#6BD894':'#F2C46B'}"></span></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="hrow"><span>總額</span><span class="num">${esc(lm(tot,d))}</span></div>
+      ${d.adds.length?`<div class="hrow"><span>本金＋增加 ${d.adds.length} 次</span><span class="num">${esc(lm(d.amount,d))} ＋ ${esc(lm(lnAdded(d),d))}</span></div>`:''}
+      <div class="hrow"><span>${bl?'已還本金':'已還'}（${pct}%）</span><span class="num" style="color:#6BD894">${esc(lm(bl?Math.max(0,tot-lnRemain(d)):p,d))}</span></div>
+      ${bl?`<div class="hrow"><span>累計已繳（含利息）</span><span class="num">${esc(lm(p,d))}</span></div>`:''}
+      ${lnCur(d)!=='TWD'&&!done?`<div class="hrow"><span>約合台幣</span><span class="num">${esc(fmt(ltw(lnRemain(d),d)))}</span></div>`:''}
+    </div></section>
+  ${done?'':`<div class="btns"><button class="btn primary" data-ln="pay:${esc(d.id)}">記一筆還款</button><button class="btn" data-ln="add:${esc(d.id)}">增加借款</button></div>`}
   ${sch}
-  <h2>明細<small>借入 ＋、還款 −</small></h2>
-  <div class="card">${ev.map(e=>`<div class="lnev"><div class="main"><b>${esc(e.note)}</b><small class="num">${esc(e.date)}${bl?'':'・餘額 '+esc(lm(e.bal,d))}</small></div>
-    <b class="num ${e.t==='pay'?'cin':'cout'}">${e.t==='pay'?'−':'＋'}${esc(lm(e.amt,d).replace('−',''))}</b>${e.t==='base'?'<span style="width:32px"></span>':`<button class="ib" data-ln="del${e.t}:${esc(d.id)}:${esc(e.id)}" aria-label="刪除這筆">×</button>`}</div>`).join('')}</div>
-  ${d.note||(!d.plan&&d.due)?`<p class="note">${d.due&&!d.plan?'約定還清日：'+esc(d.due)+'<br>':''}${d.note?'備註：'+esc(d.note):''}</p>`:''}
-  <div class="lnbtns three"><button class="btn ghost" data-ln="edit:${esc(d.id)}">編輯</button><button class="btn ghost" data-ln="close:${esc(d.id)}">${d.closed?'重新開啟':'直接結清'}</button><button class="btn warn" data-ln="del:${esc(d.id)}">刪除</button></div></div>`}
-
+  <div class="h2row"><h2>明細</h2><span class="small">借入 ＋、還款 −</span></div>
+  <div class="list">${ev.map(e=>`<div class="row"><span class="main"><span class="t">${esc(e.note)}</span><span class="st num">${esc(e.date)}${bl?'':'・餘額 '+esc(lm(e.bal,d))}</span></span>
+    <b class="num ${e.t==='pay'?'cok':'cout'}">${e.t==='pay'?'−':'＋'}${esc(lm(e.amt,d).replace('−',''))}</b>
+    ${e.t==='base'?'<span style="width:32px"></span>':`<button class="del" data-ln="del${e.t}:${esc(d.id)}:${esc(e.id)}" aria-label="刪除這筆">×</button>`}</div>`).join('')}</div>
+  ${d.note||(!d.plan&&d.due)?`<div class="card pad small">${d.due&&!d.plan?'約定還清日：'+esc(d.due)+'<br>':''}${d.note?'備註：'+esc(d.note):''}</div>`:''}
+  <div class="btns" style="grid-template-columns:1fr 1fr 1fr"><button class="btn" data-ln="edit:${esc(d.id)}">編輯</button><button class="btn" data-ln="close:${esc(d.id)}">${d.closed?'重新開啟':'直接結清'}</button><button class="btn danger" data-ln="del:${esc(d.id)}">刪除</button></div></div>`}
+/* ---- 借款設定（同債務小本：帳戶與對象、所屬銀行、備份與匯出） ---- */
+function vLoanSettings(){const ledger=new Set(A.map(a=>a.name)),used=new Set(lnList().flatMap(d=>[d.from,d.to]));
+  const names=[...new Set([...A.filter(a=>!a.archived).map(a=>a.name),...LPT.map(p=>p.name),...used])].filter(n=>n&&n!=='我');
+  const rows=names.map(n=>({n,mine:lnMine(n),led:ledger.has(n),bank:(LPT.find(p=>p.name===n)||{}).bank||''})).sort((a,b)=>(b.mine-a.mine)||(b.led-a.led)||a.n.localeCompare(b.n,'zh-Hant'));
+  return`<div class="dbk">${lnTop('借款設定',true)}
+  <div class="h2row"><h2>帳戶與對象</h2></div><div class="small" style="padding:0 4px">開關打開＝我的帳戶；同一家銀行的帳戶填同一個銀行名稱。帳本的帳戶固定是我的帳戶，名稱請到帳本的帳戶設定修改。</div>
+  <div class="list">${rows.map(p=>`<div class="row" style="flex-wrap:wrap"><span style="flex:1;display:flex;flex-direction:column;min-width:140px">
+    ${p.led?`<span class="pname" style="border-color:transparent">${esc(p.n)} <span class="chip oth">帳本帳戶</span></span>`:`<input class="pname" data-lnren="${esc(p.n)}" value="${esc(p.n)}" maxlength="40" aria-label="名稱（可直接改名）">`}
+    ${p.mine?`<label class="small" style="display:flex;align-items:center;gap:4px;padding-left:8px">銀行<input class="pname" data-lnbank="${esc(p.n)}" value="${esc(p.bank)}" placeholder="${esc(bankOf(p.n))}（自動）" maxlength="20" style="font-size:13px;padding:2px 6px"></label>`:''}</span>
+    <button class="switch" role="switch" aria-checked="${p.mine}" ${p.led?'disabled style="opacity:.5"':''} data-ln="mine:${esc(p.n)}" aria-label="${esc(p.n)} 是我的帳戶"></button>
+    ${used.has(p.n)||p.led?'<span style="width:32px"></span>':`<button class="del" data-ln="pdel:${esc(p.n)}" aria-label="刪除">×</button>`}</div>`).join('')||'<div class="empty">還沒有帳戶</div>'}</div>
+  <div class="f2" style="grid-template-columns:1fr auto auto;align-items:center"><div class="field"><label for="paName">新增帳戶或對象</label><input id="paName" maxlength="40" placeholder="例如：台新"></div>
+    <label class="ck"><input type="checkbox" id="paMine" checked>我的</label><button class="btn primary" data-ln="padd">新增</button></div>
+  <div class="small" style="padding:0 4px">直接點名稱可以改名，所有借款紀錄會一起更新。這裡新增的帳戶只用在借款，不會新增到帳本。</div>
+  <div class="h2row"><h2>備份與匯出</h2><span class="small">只包含借款</span></div>
+  <div class="list">
+    <button class="row tap" data-ln="lnjson"><span class="main"><span class="t">下載借款備份檔（.json）</span><span class="st">債務小本格式，可用「匯入備份」還原，也能匯回債務小本</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${LNI.right}</svg></button>
+    <button class="row tap" data-ln="lncsv:debts"><span class="main"><span class="t">匯出借款總表（.csv）</span><span class="st">每筆一列，可用 Excel 開啟</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${LNI.right}</svg></button>
+    <button class="row tap" data-ln="lncsv:tx"><span class="main"><span class="t">匯出交易明細（.csv）</span><span class="st">借款、增加借款、還款逐筆列出</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${LNI.right}</svg></button></div>
+  <div class="btns"><button class="btn" data-ln="lncopy">複製備份文字</button><button class="btn" data-ln="dbimp">匯入備份</button></div></div>`}
+const lnBackup=()=>JSON.stringify({app:'debtbook',v:2,at:new Date().toISOString(),parties:[...new Set([...myNames(),...LPT.map(p=>p.name)])].map(n=>({name:n,mine:lnMine(n),bank:(LPT.find(p=>p.name===n)||{}).bank||''})),debts:lnList()},null,1);
+function lnDownload(name,text,type){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('已下載 '+name)}
+const lcsvCell=v=>{v=String(v??'');return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const lcsv=rows=>'﻿'+rows.map(r=>r.map(lcsvCell).join(',')).join('\r\n');
+function lnCsv(kind){const L=lnList(),EV={month:'每月','2week':'每兩週',week:'每週'};
+  if(kind==='tx'){const ev=[];for(const d of L){ev.push([d.date,'借款',d.from,d.to,d.title,d.amount,CURS[lnCur(d)].n,'']);for(const a of d.adds)ev.push([a.date,'增加借款',d.from,d.to,d.title,a.amt,CURS[lnCur(d)].n,a.note]);for(const p of d.payments)ev.push([p.date,'還款',d.from,d.to,d.title,-p.amt,CURS[lnCur(d)].n,p.note])}
+    ev.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);return lcsv([['日期','類型','借出方','借入方','項目','金額（還款為負）','幣別','備註'],...ev])}
+  return lcsv([['借出方','借入方','類型','項目','借款日','幣別','本金','增加借款','總額','已還','剩餘','狀態','分期','下一期日期','下一期應還','約定還清日','備註'],
+    ...[...L].sort((a,b)=>a.from.localeCompare(b.from,'zh-Hant')||(a.date<b.date?-1:1)).map(d=>{const nx=lnNext(d),rows=lnSched(d);
+      return[d.from,d.to,LNKL[lnKind(d)],d.title,d.date,CURS[lnCur(d)].n,d.amount,r2(lnAdded(d)),r2(lnTotal(d)),r2(lnPaid(d)),r2(lnRemain(d)),lnDone(d)?'已結清':'未結清',d.plan?(isBankLoan(d)?`銀行貸款 ${d.plan.rate}%，共 ${d.plan.n} 期`:`${EV[d.plan.every]}，共 ${rows.length} 期，已還 ${rows.filter(r=>r.st==='paid').length} 期`):'',nx?nx.date:'',nx?nx.left:'',d.due,d.note]})])}
+async function lnRename(old,nw){nw=nw.trim().slice(0,40);if(!nw||nw===old)return;if(nw==='我'||myNames().includes(nw)||LPT.some(p=>p.name===nw)){toast('已經有這個名稱了');render();return}
+  const pl=LPT.map(p=>p.name===old?{...p,name:nw}:p);if(!pl.some(p=>p.name===nw))pl.push({name:nw,mine:lnMine(old),bank:''});
+  const ch=lnList().filter(d=>d.from===old||d.to===old).map(d=>({...d,from:d.from===old?nw:d.from,to:d.to===old?nw:d.to}));
+  const fs=firebase.firestore(),b=fs.batch();b.set(fs.doc(P()+'/loans/_parties'),{list:pl});for(const d of ch){const{id,...x}=d;b.set(fs.doc(P()+'/loans/'+id),JSON.parse(JSON.stringify(x)))}
+  await w(()=>b.commit(),'已改名'+(ch.length?'，'+ch.length+' 筆借款一起更新':''))}
+function lnSetParty(n,patch){const pl=LPT.slice(),i=pl.findIndex(p=>p.name===n);if(i<0)pl.push({name:n,mine:lnMine(n),bank:'',...patch});else pl[i]={...pl[i],...patch};return lnSaveParties(pl)}
 /* ---- 匯入債務小本備份（{app:'debtbook',parties,debts}）到目前帳本的借款 ---- */
 function lnImportForm(){open(`<h3>匯入債務小本的備份<button class="ib" data-act="close" aria-label="關閉">×</button></h3>
-  <p class="note" style="margin-top:0">在債務小本按右上角 ⚙ →「下載備份檔（.json）」或「複製備份文字」，再回到這裡選檔案或貼上。<br>會匯入到目前的帳本「${esc(book()?.name||'')}」。相同的借款會被覆蓋，其他借款保留；帳戶餘額和收支不受影響。</p>
-  <label class="f" for="dbi-file">選擇備份檔</label><input type="file" id="dbi-file" accept=".json,.txt,application/json,text/plain">
-  <label class="f" for="dbi-txt">或貼上備份文字</label><textarea id="dbi-txt" rows="6" style="width:100%;font-size:13px" placeholder='{"app":"debtbook",…}'></textarea>
-  <div class="acts"><button class="btn" data-ln="dbgo">匯入</button></div>`)}
+  <div class="dbk dbk-sheet"><div class="small">在債務小本按右上角 ⚙ →「下載備份檔（.json）」或「複製備份文字」，再回到這裡選檔案或貼上。<br>會匯入到目前的帳本「${esc(book()?.name||'')}」。相同的借款會被覆蓋，其他借款保留；帳戶餘額和收支不受影響。</div>
+  <div class="field"><label for="dbi-file">選擇備份檔</label><input type="file" id="dbi-file" accept=".json,.txt,application/json,text/plain"></div>
+  <textarea id="dbi-txt" rows="6" placeholder='或貼上備份文字 {"app":"debtbook",…}'></textarea>
+  <button class="btn primary" data-ln="dbgo">匯入</button><button class="btn" data-act="close">取消</button></div>`)}
 async function lnImportRun(){let txt=($('#dbi-txt')?.value||'').trim();const f=$('#dbi-file')?.files?.[0];if(!txt&&f)txt=await f.text();
   if(!txt)return toast('請選擇備份檔或貼上備份文字');let j;try{j=JSON.parse(txt)}catch{return toast('看不懂這段文字，請確認是完整的備份')}
   const debts=Array.isArray(j)?j:Array.isArray(j?.debts)?j.debts:null;if(!debts)return toast('這不是債務小本的備份');
@@ -888,7 +962,7 @@ async function lnImportRun(){let txt=($('#dbi-txt')?.value||'').trim();const f=$
     catch(e){console.error(e);status('');toast('匯入失敗，請再試一次')}},'匯入')}
 /* ---- 記一筆借款 ---- */
 let LF={},lnPM='n';
-const lnSeg=(items,cur,act)=>`<div class="lnseg" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([v,l])=>`<button type="button" data-ln="${act}:${v}" aria-pressed="${v===cur}">${l}</button>`).join('')}</div>`;
+const lnSeg=(items,cur,act)=>`<div class="seg" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([v,l])=>`<button type="button" data-ln="${act}:${v}" aria-pressed="${v===cur}">${l}</button>`).join('')}</div>`;
 function lnEdit(d,opt={}){const mineList=myNames();
   if(!opt.keep){LF={id:d?.id||null,adds:d?.adds||[],payments:d?.payments||[],closed:!!d?.closed,created:d?.created||Date.now()};
     if(d&&!lnMine(d.from)&&lnMine(d.to)){LF.dir='in';LF.acct=d.to;LF.other=d.from}else{LF.dir='out';LF.acct=d?d.from:(mineList[0]||'');LF.other=d?d.to:''}
@@ -896,30 +970,30 @@ function lnEdit(d,opt={}){const mineList=myNames();
       n:d&&d.plan?d.plan.n:12,rate:d&&isBankLoan(d)?d.plan.rate:'',per:d&&d.plan&&d.plan.per?d.plan.per:'',every:d&&d.plan?d.plan.every:'month',start:d&&d.plan?d.plan.start:addPeriod(d?d.date:today(),'month',1),newAcct:'',otherMine:false});
     lnPM=d&&isBankLoan(d)?'loan':d&&d.plan&&d.plan.per>0?'per':'n';if(opt.plan)LF.planOn=true}
   const opts=[...mineList];if(LF.acct&&LF.acct!=='__new'&&!opts.includes(LF.acct))opts.push(LF.acct);
-  open(`<h3>${LF.id?'編輯借款':'記一筆借款'}<button class="ib" data-act="close" aria-label="關閉">×</button></h3><div class="lnform">
+  open(`<h3>${LF.id?'編輯借款':'記一筆借款'}<button class="ib" data-act="close" aria-label="關閉">×</button></h3><div class="dbk dbk-sheet">
   ${lnSeg([['out','借出（別人欠我）'],['in','借入（我欠別人）']],LF.dir,'fdir')}
-  <div class="lf"><label for="lf-acct">${LF.dir==='out'?'從哪個帳戶借出':'借進哪個帳戶'}</label><select id="lf-acct">${opts.map(n=>`<option value="${esc(n)}" ${n===LF.acct?'selected':''}>${esc(n)}</option>`).join('')}<option value="__new" ${LF.acct==='__new'||!opts.length?'selected':''}>＋ 新增我的帳戶…</option></select></div>
-  <div class="lf" id="lf-newwrap" ${LF.acct==='__new'||!opts.length?'':'hidden'}><label for="lf-new">新帳戶名稱（只用在借款，不會新增到帳本）</label><input id="lf-new" maxlength="40" placeholder="例如：國泰世華（質押存股）" value="${esc(LF.newAcct)}"></div>
-  <div class="lf"><label for="lf-other">${LF.dir==='out'?'借給誰（欠錢的一方）':'向誰借（借錢給我的一方）'}</label><input id="lf-other" list="lf-plist" maxlength="40" autocomplete="off" placeholder="人名，或另一個自己的帳戶" value="${esc(LF.other)}"></div>
+  <div class="field"><label for="lf-acct">${LF.dir==='out'?'從哪個帳戶借出':'借進哪個帳戶'}</label><select id="lf-acct">${opts.map(n=>`<option value="${esc(n)}" ${n===LF.acct?'selected':''}>${esc(n)}</option>`).join('')}<option value="__new" ${LF.acct==='__new'||!opts.length?'selected':''}>＋ 新增我的帳戶…</option></select></div>
+  <div class="field" id="lf-newwrap" ${LF.acct==='__new'||!opts.length?'':'hidden'}><label for="lf-new">新帳戶名稱（只用在借款，不會新增到帳本）</label><input id="lf-new" maxlength="40" placeholder="例如：國泰世華（質押存股）" value="${esc(LF.newAcct)}"></div>
+  <div class="field"><label for="lf-other">${LF.dir==='out'?'借給誰（欠錢的一方）':'向誰借（借錢給我的一方）'}</label><input id="lf-other" list="lf-plist" maxlength="40" autocomplete="off" placeholder="人名，或另一個自己的帳戶" value="${esc(LF.other)}"></div>
   <label class="ck" id="lf-othernew" hidden><input type="checkbox" id="lf-othermine" ${LF.otherMine?'checked':''}> 這也是我的帳戶（帳戶間互借）</label>
   <datalist id="lf-plist">${[...new Set([...mineList,...LPT.map(p=>p.name)])].map(n=>`<option value="${esc(n)}">${lnMine(n)?'我的帳戶':'其他對象'}</option>`).join('')}</datalist>
-  <p class="note" id="lf-flow"></p>
-  <div class="lf" id="lf-mergewrap" hidden><label for="lf-merge">這兩方已有未結清的借款</label><select id="lf-merge"></select></div>
-  <div class="lf"><label for="lf-amt">${LF.adds.length?'原始本金（不含增加）':'金額'}</label><div style="display:flex;gap:8px;align-items:center"><input id="lf-amt" class="lnbig num" inputmode="decimal" placeholder="0" value="${esc(LF.amount)}" style="flex:1">
+  <div class="small" id="lf-flow"></div>
+  <div class="field" id="lf-mergewrap" hidden><label for="lf-merge">這兩方已有未結清的借款</label><select id="lf-merge"></select></div>
+  <div class="field"><label for="lf-amt">${LF.adds.length?'原始本金（不含增加）':'金額'}</label><div style="display:flex;gap:8px;align-items:center"><input id="lf-amt" class="bignum" inputmode="decimal" placeholder="0" value="${esc(LF.amount)}" style="flex:1">
     <select id="lf-cur" aria-label="幣別" style="width:auto">${Object.entries(CURS).map(([c,v])=>`<option value="${c}" ${LF.cur===c?'selected':''}>${v.n}</option>`).join('')}</select></div></div>
-  <div class="lf"><label for="lf-title">項目說明</label><input id="lf-title" maxlength="60" placeholder="例如：繳卡費周轉" value="${esc(LF.title)}"></div>
-  <div class="two"><div class="lf"><label for="lf-date">借款日期</label><input id="lf-date" type="date" value="${esc(LF.date)}"></div>
-    <div class="lf" id="lf-duewrap"><label for="lf-due">約定還清日（可不填）</label><input id="lf-due" type="date" value="${esc(LF.due)}"></div></div>
-  <div class="lf"><label for="lf-note">備註</label><input id="lf-note" maxlength="120" value="${esc(LF.note)}"></div>
-  <div id="lf-planarea"><div class="lnswrow"><div><b>分期還款</b><small>自動排出每期要還的日期與金額</small></div><button type="button" class="lnsw" role="switch" aria-checked="${LF.planOn}" data-ln="planon" aria-label="分期還款"></button></div>
+  <div class="field"><label for="lf-title">項目說明</label><input id="lf-title" maxlength="60" placeholder="例如：繳卡費周轉" value="${esc(LF.title)}"></div>
+  <div class="f2"><div class="field"><label for="lf-date">借款日期</label><input id="lf-date" type="date" value="${esc(LF.date)}"></div>
+    <div class="field" id="lf-duewrap"><label for="lf-due">約定還清日（可不填）</label><input id="lf-due" type="date" value="${esc(LF.due)}"></div></div>
+  <div class="field"><label for="lf-note">備註</label><input id="lf-note" maxlength="120" value="${esc(LF.note)}"></div>
+  <div id="lf-planarea"><div class="row card" style="border:0"><span class="main"><span class="t">分期還款</span><span class="st">自動排出每期要還的日期與金額</span></span><button type="button" class="switch" role="switch" aria-checked="${LF.planOn}" data-ln="planon" aria-label="分期還款"></button></div>
    <div id="lf-planbox" ${LF.planOn?'':'hidden'}>${lnSeg([['n','指定期數'],['per','每期金額'],['loan','銀行貸款']],lnPM,'pmode')}
-    <div class="two"><div class="lf" id="lf-nwrap" ${lnPM==='per'?'hidden':''}><label for="lf-n">期數</label><input id="lf-n" inputmode="numeric" value="${esc(LF.n)}"></div>
-     <div class="lf" id="lf-ratewrap" ${lnPM==='loan'?'':'hidden'}><label for="lf-rate">年利率（%）</label><input id="lf-rate" inputmode="decimal" placeholder="例如 2.98" value="${esc(LF.rate)}"></div>
-     <div class="lf" id="lf-perwrap" ${lnPM==='per'?'':'hidden'}><label for="lf-per">每期金額</label><input id="lf-per" inputmode="decimal" value="${esc(LF.per)}"></div>
-     <div class="lf" id="lf-everywrap" ${lnPM==='loan'?'hidden':''}><label for="lf-every">多久還一期</label><select id="lf-every">${[['month','每月'],['2week','每兩週'],['week','每週']].map(([v,l])=>`<option value="${v}" ${LF.every===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
-    <div class="lf"><label for="lf-start">第一期還款日</label><input id="lf-start" type="date" value="${esc(LF.start)}"></div>
-    <p class="note" id="lf-planhint"></p></div></div>
-  <div class="acts"><button class="btn" data-ln="save">儲存</button></div></div>`);
+    <div class="f2"><div class="field" id="lf-nwrap" ${lnPM==='per'?'hidden':''}><label for="lf-n">期數</label><input id="lf-n" inputmode="numeric" value="${esc(LF.n)}"></div>
+     <div class="field" id="lf-ratewrap" ${lnPM==='loan'?'':'hidden'}><label for="lf-rate">年利率（%）</label><input id="lf-rate" inputmode="decimal" placeholder="例如 2.98" value="${esc(LF.rate)}"></div>
+     <div class="field" id="lf-perwrap" ${lnPM==='per'?'':'hidden'}><label for="lf-per">每期金額</label><input id="lf-per" inputmode="decimal" value="${esc(LF.per)}"></div>
+     <div class="field" id="lf-everywrap" ${lnPM==='loan'?'hidden':''}><label for="lf-every">多久還一期</label><select id="lf-every">${[['month','每月'],['2week','每兩週'],['week','每週']].map(([v,l])=>`<option value="${v}" ${LF.every===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
+    <div class="field"><label for="lf-start">第一期還款日</label><input id="lf-start" type="date" value="${esc(LF.start)}"></div>
+    <div class="small" id="lf-planhint"></div></div></div>
+  <button class="btn primary" data-ln="save">儲存</button><button class="btn" data-act="close">取消</button></div>`);
   lnUpd();if(opt.plan)setTimeout(()=>$('#lf-planarea')?.scrollIntoView({block:'center'}),30)}
 function lnRead(){const g=id=>$('#'+id)?.value??'';Object.assign(LF,{acct:g('lf-acct'),newAcct:g('lf-new').trim(),other:g('lf-other').trim(),amount:g('lf-amt'),cur:g('lf-cur')||'TWD',title:g('lf-title').trim(),date:g('lf-date'),due:g('lf-due'),note:g('lf-note').trim(),
   n:g('lf-n'),rate:g('lf-rate'),per:g('lf-per'),every:g('lf-every')||'month',start:g('lf-start'),otherMine:!!$('#lf-othermine')?.checked,merge:g('lf-merge')})}
@@ -962,14 +1036,14 @@ async function lnSave(){lnRead();const amt=num(LF.amount),{f,t}=lnFT(),a=lnAcctN
 let LM={};
 function lnMove(id,mode){const d=lnList().find(x=>x.id===id);if(!d)return;LM={id,mode};const nx=lnNext(d),pay=mode==='pay',bl=isBankLoan(d);
   const all=bl&&nx?lnRemain(d)+nx.int:lnRemain(d);
-  open(`<h3>${esc(d.to)} 欠 ${esc(d.from)}<button class="ib" data-act="close" aria-label="關閉">×</button></h3><div class="lnform">
-  <p class="note" style="margin-top:0">${esc(d.title||'未填項目')}・${bl?'剩餘本金':'目前剩'} ${esc(lm(lnRemain(d),d))}${nx?`・第 ${nx.k} 期 ${bl?roc(nx.date):md(nx.date)} 應${bl?'繳':'還'} ${esc(lm(nx.left,d))}${bl?`（本金 ${esc(lm(nx.prin,d))}＋利息 ${esc(lm(nx.int,d))}）`:''}`:''}</p>
+  open(`<h3>${esc(d.to)} 欠 ${esc(d.from)}<button class="ib" data-act="close" aria-label="關閉">×</button></h3><div class="dbk dbk-sheet">
+  <div class="small">${esc(d.title||'未填項目')}・${bl?'剩餘本金':'目前剩'} ${esc(lm(lnRemain(d),d))}${nx?`・第 ${nx.k} 期 ${bl?roc(nx.date):md(nx.date)} 應${bl?'繳':'還'} ${esc(lm(nx.left,d))}${bl?`（本金 ${esc(lm(nx.prin,d))}＋利息 ${esc(lm(nx.int,d))}）`:''}`:''}</div>
   ${lnSeg([['pay','還款（分次還）'],['add','增加借款']],mode,'mvmode')}
-  <div class="lf"><label for="lm-amt">${pay?(nx?`這次還多少（本期應還 ${esc(lm(nx.left,d))}）`:'這次還多少'):'這次再借多少'}</label><input id="lm-amt" class="lnbig num" inputmode="decimal" placeholder="0" value="${pay&&nx?nx.left:''}"></div>
-  ${pay?`<div class="chips">${nx?`<button type="button" class="chip" data-ln="fill:${nx.left}">本期 ${esc(lm(nx.left,d))}</button>`:''}<button type="button" class="chip" data-ln="fill:${all}">全部還清 ${esc(lm(all,d))}</button></div>`:''}
-  <div class="two"><div class="lf"><label for="lm-date">日期</label><input id="lm-date" type="date" value="${today()}"></div><div class="lf"><label for="lm-note">備註</label><input id="lm-note" maxlength="60" placeholder="${pay?'轉帳、現金…':'再借的原因'}"></div></div>
-  <p class="note" id="lm-hint"></p>
-  <div class="acts"><button class="btn" data-ln="mvsave">${pay?'記錄還款':'加到這筆借款'}</button></div></div>`);lnMvUpd()}
+  <div class="field"><label for="lm-amt">${pay?(nx?`這次還多少（本期應還 ${esc(lm(nx.left,d))}）`:'這次還多少'):'這次再借多少'}</label><input id="lm-amt" class="bignum" inputmode="decimal" placeholder="0" value="${pay&&nx?nx.left:''}"></div>
+  ${pay?`<div style="display:flex;gap:6px;flex-wrap:wrap">${nx?`<button type="button" class="btn small" data-ln="fill:${nx.left}">本期 ${esc(lm(nx.left,d))}</button>`:''}<button type="button" class="btn small" data-ln="fill:${all}">全部還清 ${esc(lm(all,d))}</button></div>`:''}
+  <div class="f2"><div class="field"><label for="lm-date">日期</label><input id="lm-date" type="date" value="${today()}"></div><div class="field"><label for="lm-note">備註</label><input id="lm-note" maxlength="60" placeholder="${pay?'轉帳、現金…':'再借的原因'}"></div></div>
+  <div class="small" id="lm-hint"></div>
+  <button class="btn primary" data-ln="mvsave">${pay?'記錄還款':'加到這筆借款'}</button><button class="btn" data-act="close">取消</button></div>`);lnMvUpd()}
 function lnMvUpd(){const d=lnList().find(x=>x.id===LM.id),H=$('#lm-hint');if(!d||!H)return;const a=num($('#lm-amt').value)||0;
   if(isBankLoan(d)&&LM.mode==='pay'){if(!(a>0)){H.textContent='';return}const L=loanCalc(d.plan,lnTotal(d),d.payments.concat([{date:$('#lm-date').value||today(),amt:a}])),nx=L.rows.find(r=>r.st!=='paid'&&r.st!=='part'),cur=lnNext(d),extra=cur?a-cur.left:0;
     H.textContent=L.bal<=0.5?'這樣就把貸款全部還清了':`記錄後剩餘本金 ${lm(L.bal,d)}`+(extra>0.5?`；多繳 ${lm(extra,d)} 會扣本金`:'')+(nx?`，下一期起每月約 ${lm(nx.amt,d)}（期數不變）`:'');return}
@@ -979,7 +1053,14 @@ async function lnMvSave(){const d=lnList().find(x=>x.id===LM.id);if(!d)return;co
   const e={id:lnUid(),date:$('#lm-date').value||today(),amt:a,note:($('#lm-note').value||'').trim().slice(0,60)};(LM.mode==='pay'?d.payments:d.adds).push(e);
   close();await w(()=>C('loans').doc(d.id).set(JSON.parse(JSON.stringify(d))),LM.mode==='pay'?'已記錄還款':'已增加借款')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ln]');if(!b)return;const[a,x,y]=b.dataset.ln.split(':');const L=()=>lnList().find(d=>d.id===x);
-  if(a==='open'){LV.id=x;render();scrollTo(0,0)}else if(a==='back'){LV.id=null;render();scrollTo(0,0)}
+  if(a==='open'){LV.id=x;render();scrollTo(0,0)}else if(a==='back'){if(LV.page){LV.page=null;if(LV.from==='app'){LV.from=null;location.hash='#settings';return}}else LV.id=null;render();scrollTo(0,0)}
+  else if(a==='lnset'){LV.page='settings';LV.id=null;LV.from=view==='settings'?'app':null;if(view!=='loans')location.hash='#loans';else{render();scrollTo(0,0)}}
+  else if(a==='mine'){if(A.some(q=>q.name===x))return;lnSetParty(x,{mine:!lnMine(x)})}
+  else if(a==='pdel'){confirmBox('刪除「'+x+'」？',()=>lnSaveParties(LPT.filter(p=>p.name!==x)),'刪除')}
+  else if(a==='padd'){const n=($('#paName').value||'').trim().slice(0,40);if(!n)return toast('請輸入名稱');if(n==='我'||myNames().includes(n)||LPT.some(p=>p.name===n))return toast('已經有這個名稱了');lnSaveParties([...LPT,{name:n,mine:$('#paMine').checked,bank:''}])}
+  else if(a==='lnjson')lnDownload('借款備份-'+today()+'.json',lnBackup(),'application/json');
+  else if(a==='lncsv')lnDownload((x==='tx'?'借款交易明細-':'借款總表-')+today()+'.csv',lnCsv(x),'text/csv');
+  else if(a==='lncopy'){const t=lnBackup();(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('已複製備份文字，可以貼到記事本或債務小本保存')).catch(()=>{open(`<h3>備份文字<button class="ib" data-act="close" aria-label="關閉">×</button></h3><div class="dbk dbk-sheet"><div class="small">自動複製失敗，請全選下方文字後複製保存。</div><textarea rows="10">${esc(t)}</textarea><button class="btn" data-act="close">關閉</button></div>`)})}
   else if(a==='grp'){LV.open[x]=!LV.open[x];render()}
   else if(a==='allgrp'){const ks=[...document.querySelectorAll('[data-ln^="grp:b:"]')].map(n=>n.dataset.ln.slice(4));const all=ks.every(k=>LV.open[k]);ks.forEach(k=>LV.open[k]=!all);render()}
   else if(a==='pay'||a==='add')lnMove(x,a);else if(a==='mvmode'){LM.mode=x;lnMove(LM.id,x)}
@@ -993,7 +1074,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ln]');if(!
   else if(a==='pmode'){lnRead();lnPM=x;lnEdit(null,{keep:true})}
   else if(a==='save')lnSave();else if(a==='dbimp')lnImportForm();else if(a==='dbgo')lnImportRun()});
 document.addEventListener('input',e=>{const id=e.target.id||'';if(id.startsWith('lf-'))lnUpd();else if(id.startsWith('lm-'))lnMvUpd()});
-document.addEventListener('change',e=>{const id=e.target.id||'';if(id.startsWith('lf-'))lnUpd();else if(id.startsWith('lm-'))lnMvUpd()});
+document.addEventListener('change',e=>{const id=e.target.id||'',t=e.target;if(id.startsWith('lf-'))lnUpd();else if(id.startsWith('lm-'))lnMvUpd();else if(t.dataset&&t.dataset.lnren!==undefined)lnRename(t.dataset.lnren,t.value);else if(t.dataset&&t.dataset.lnbank!==undefined)lnSetParty(t.dataset.lnbank,{bank:t.value.trim().slice(0,20)})});
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   if(e.target.id==='sheet')return close();
@@ -1091,7 +1172,7 @@ document.addEventListener('change',e=>{const id=e.target.id;if(id==='rc-kind'){c
   else if(id==='f-code'&&F.kind==='stock'&&F.sub!=='buy'){readTx();const h=holdings(F.id).find(h=>h.aid===F.account&&h.asset===(F.asset||'stock')&&h.code===F.code);F.sname=h?.name||'';drawTx()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#calc.open')){calcClose();return}if($('#acl.show')){$('#acl').classList.remove('show');return}close()}if(e.key==='Enter'&&e.target.id?.startsWith('nc-')){document.querySelector(`[data-addcat="${e.target.id.slice(3)}"]`)?.click()}});
 $('#fab').addEventListener('click',()=>view==='loans'?lnEdit(null):txForm());
-function route(){const h=location.hash.slice(1);view=['home','list','report','loans','settings'].includes(h)?h:'home';render();try{window.scrollTo(0,0)}catch{}}
+function route(){const h=location.hash.slice(1);view=['home','list','report','loans','settings'].includes(h)?h:'home';if(view!=='loans'&&typeof LV!=='undefined'){LV.page=null;LV.id=null};render();try{window.scrollTo(0,0)}catch{}}
 window.addEventListener('hashchange',route);
 
 /* ---------- data ---------- */
