@@ -1052,16 +1052,16 @@ function lnMvUpd(){const d=lnList().find(x=>x.id===LM.id),H=$('#lm-hint');if(!d|
 async function lnMvSave(){const d=lnList().find(x=>x.id===LM.id);if(!d)return;const a=num($('#lm-amt').value);if(!(a>0))return toast('請輸入金額');
   const e={id:lnUid(),date:$('#lm-date').value||today(),amt:a,note:($('#lm-note').value||'').trim().slice(0,60)};(LM.mode==='pay'?d.payments:d.adds).push(e);
   close();await w(()=>C('loans').doc(d.id).set(JSON.parse(JSON.stringify(d))),LM.mode==='pay'?'已記錄還款':'已增加借款')}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-ln]');if(!b)return;const[a,x,y]=b.dataset.ln.split(':');const L=()=>lnList().find(d=>d.id===x);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ln]');if(!b)return;const[a,x,y]=b.dataset.ln.split(':'),rest=b.dataset.ln.slice(a.length+1);const L=()=>lnList().find(d=>d.id===x);
   if(a==='open'){LV.id=x;render();scrollTo(0,0)}else if(a==='back'){if(LV.page){LV.page=null;if(LV.from==='app'){LV.from=null;location.hash='#settings';return}}else LV.id=null;render();scrollTo(0,0)}
   else if(a==='lnset'){LV.page='settings';LV.id=null;LV.from=view==='settings'?'app':null;if(view!=='loans')location.hash='#loans';else{render();scrollTo(0,0)}}
-  else if(a==='mine'){if(A.some(q=>q.name===x))return;lnSetParty(x,{mine:!lnMine(x)})}
-  else if(a==='pdel'){confirmBox('刪除「'+x+'」？',()=>lnSaveParties(LPT.filter(p=>p.name!==x)),'刪除')}
+  else if(a==='mine'){if(A.some(q=>q.name===rest))return;lnSetParty(rest,{mine:!lnMine(rest)})}
+  else if(a==='pdel'){confirmBox('刪除「'+rest+'」？',()=>lnSaveParties(LPT.filter(p=>p.name!==rest)),'刪除')}
   else if(a==='padd'){const n=($('#paName').value||'').trim().slice(0,40);if(!n)return toast('請輸入名稱');if(n==='我'||myNames().includes(n)||LPT.some(p=>p.name===n))return toast('已經有這個名稱了');lnSaveParties([...LPT,{name:n,mine:$('#paMine').checked,bank:''}])}
   else if(a==='lnjson')lnDownload('借款備份-'+today()+'.json',lnBackup(),'application/json');
   else if(a==='lncsv')lnDownload((x==='tx'?'借款交易明細-':'借款總表-')+today()+'.csv',lnCsv(x),'text/csv');
   else if(a==='lncopy'){const t=lnBackup();(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('已複製備份文字，可以貼到記事本或債務小本保存')).catch(()=>{open(`<h3>備份文字<button class="ib" data-act="close" aria-label="關閉">×</button></h3><div class="dbk dbk-sheet"><div class="small">自動複製失敗，請全選下方文字後複製保存。</div><textarea rows="10">${esc(t)}</textarea><button class="btn" data-act="close">關閉</button></div>`)})}
-  else if(a==='grp'){LV.open[x]=!LV.open[x];render()}
+  else if(a==='grp'){LV.open[rest]=!LV.open[rest];render()}
   else if(a==='allgrp'){const ks=[...document.querySelectorAll('[data-ln^="grp:b:"]')].map(n=>n.dataset.ln.slice(4));const all=ks.every(k=>LV.open[k]);ks.forEach(k=>LV.open[k]=!all);render()}
   else if(a==='pay'||a==='add')lnMove(x,a);else if(a==='mvmode'){LM.mode=x;lnMove(LM.id,x)}
   else if(a==='fill'){$('#lm-amt').value=x;lnMvUpd()}else if(a==='mvsave')lnMvSave();
