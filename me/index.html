@@ -687,6 +687,7 @@ async function doImport(){let j;try{j=JSON.parse($('#imp').value)}catch{return t
 
 document.addEventListener('change',async e=>{if(e.target.id!=='fullfile'||!e.target.files[0])return;
   let j;try{j=JSON.parse(await e.target.files[0].text())}catch{return toast('檔案格式不對')}
+  if(j&&j.app==='debtbook'){location.hash='#loans';setTimeout(()=>{lnImportForm();$('#dbi-txt').value=JSON.stringify(j)},300);return}
   if(!j||!j.full||!Array.isArray(j.books))return toast('這不是帳務記錄簿的備份檔');
   const n=j.books.reduce((k,b)=>k+(b.txns||[]).length,0);
   confirmBox(`要匯入 ${j.books.length} 本帳本、${n} 筆紀錄嗎？相同編號的資料會被覆蓋，其他資料不變。`,()=>fullImport(j),'匯入')});
@@ -826,6 +827,7 @@ function vLoans(){if(LV.id)return vLoanDetail(LV.id);
   ${out.length?`<h2>向外人借的</h2>${lnGroup('out','我欠外人',`${out.length} 筆・向外人借`,'cout',sP,out,d=>`${d.to} 欠 ${d.from}`,true)}`:''}
   ${oth.length?`<h2>他人之間</h2>${lnGroup('oth','他人之間',`${oth.length} 筆`,'',S2(oth),oth,d=>`${d.to} 欠 ${d.from}`)}`:''}
   ${done.length?`<h2>已結清</h2>${lnGroup('done','已結清',`${done.length} 筆`,'',0,done,d=>`${d.to} 欠 ${d.from}`)}`:''}
+  <button class="btn ghost" style="width:100%;margin-top:8px" data-ln="dbimp">匯入債務小本的備份</button>
   <p class="note">按右下角 ＋ 記一筆借款。帳戶之間互借只記在借出（被欠）的銀行。點標題展開，點一筆看明細。借款紀錄不會影響帳戶餘額和收支報表；外幣借款的合計依最新匯率換算成台幣。</p></div>`}
 function vLoanDetail(id){const d=lnList().find(x=>x.id===id);if(!d){LV.id=null;return vLoans()}
   const p=lnPaid(d),tot=lnTotal(d),pct=lnProg(d),done=lnDone(d),k=lnKind(d),bl=isBankLoan(d),rows=lnSched(d),nx=rows.find(r=>r.st!=='paid');
@@ -862,6 +864,28 @@ function vLoanDetail(id){const d=lnList().find(x=>x.id===id);if(!d){LV.id=null;r
     <b class="num ${e.t==='pay'?'cin':'cout'}">${e.t==='pay'?'−':'＋'}${esc(lm(e.amt,d).replace('−',''))}</b>${e.t==='base'?'<span style="width:32px"></span>':`<button class="ib" data-ln="del${e.t}:${esc(d.id)}:${esc(e.id)}" aria-label="刪除這筆">×</button>`}</div>`).join('')}</div>
   ${d.note||(!d.plan&&d.due)?`<p class="note">${d.due&&!d.plan?'約定還清日：'+esc(d.due)+'<br>':''}${d.note?'備註：'+esc(d.note):''}</p>`:''}
   <div class="lnbtns three"><button class="btn ghost" data-ln="edit:${esc(d.id)}">編輯</button><button class="btn ghost" data-ln="close:${esc(d.id)}">${d.closed?'重新開啟':'直接結清'}</button><button class="btn warn" data-ln="del:${esc(d.id)}">刪除</button></div></div>`}
+
+/* ---- 匯入債務小本備份（{app:'debtbook',parties,debts}）到目前帳本的借款 ---- */
+function lnImportForm(){open(`<h3>匯入債務小本的備份<button class="ib" data-act="close" aria-label="關閉">×</button></h3>
+  <p class="note" style="margin-top:0">在債務小本按右上角 ⚙ →「下載備份檔（.json）」或「複製備份文字」，再回到這裡選檔案或貼上。<br>會匯入到目前的帳本「${esc(book()?.name||'')}」。相同的借款會被覆蓋，其他借款保留；帳戶餘額和收支不受影響。</p>
+  <label class="f" for="dbi-file">選擇備份檔</label><input type="file" id="dbi-file" accept=".json,.txt,application/json,text/plain">
+  <label class="f" for="dbi-txt">或貼上備份文字</label><textarea id="dbi-txt" rows="6" style="width:100%;font-size:13px" placeholder='{"app":"debtbook",…}'></textarea>
+  <div class="acts"><button class="btn" data-ln="dbgo">匯入</button></div>`)}
+async function lnImportRun(){let txt=($('#dbi-txt')?.value||'').trim();const f=$('#dbi-file')?.files?.[0];if(!txt&&f)txt=await f.text();
+  if(!txt)return toast('請選擇備份檔或貼上備份文字');let j;try{j=JSON.parse(txt)}catch{return toast('看不懂這段文字，請確認是完整的備份')}
+  const debts=Array.isArray(j)?j:Array.isArray(j?.debts)?j.debts:null;if(!debts)return toast('這不是債務小本的備份');
+  const ok=/^[A-Za-z0-9_\-]{1,100}$/;const list=debts.filter(d=>d&&ok.test(String(d.id))&&d.id!=='_parties').map(d=>{const x=lnNorm({...d,from:d.from??'',to:d.to??''});delete x.id;return[String(d.id),x]});
+  if(!list.length)return toast('備份裡沒有借款');
+  const n=list.filter(([,d])=>!d.closed&&lnRemain({...d,id:''})>0.004).length;
+  confirmBox(`要匯入 ${list.length} 筆借款（其中 ${n} 筆未結清）到「${book()?.name||''}」嗎？`,async()=>{
+    const names=new Set(A.map(a=>a.name)),pl=LPT.slice();
+    for(const p of Array.isArray(j.parties)?j.parties:[]){const nm=String(p?.name||'').trim().slice(0,40);if(!nm||names.has(nm))continue;const i=pl.findIndex(x=>x.name===nm),v={name:nm,mine:!!p.mine,bank:String(p.bank||'').slice(0,20)};if(i<0)pl.push(v);else pl[i]=v}
+    for(const[,d]of list)for(const nm of[d.from,d.to])if(nm&&nm!=='我'&&!names.has(nm)&&!pl.some(x=>x.name===nm))pl.push({name:nm,mine:false,bank:''});
+    close();status('匯入中…');
+    try{const fs=firebase.firestore(),all=[[P()+'/loans/_parties',{list:pl}],...list.map(([id,d])=>[P()+'/loans/'+id,JSON.parse(JSON.stringify(d))])];
+      for(let i=0;i<all.length;i+=400){const b=fs.batch();all.slice(i,i+400).forEach(([p,d])=>b.set(fs.doc(p),d));await b.commit()}
+      status('');toast('已匯入 '+list.length+' 筆借款');if(view!=='loans')location.hash='#loans'}
+    catch(e){console.error(e);status('');toast('匯入失敗，請再試一次')}},'匯入')}
 /* ---- 記一筆借款 ---- */
 let LF={},lnPM='n';
 const lnSeg=(items,cur,act)=>`<div class="lnseg" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([v,l])=>`<button type="button" data-ln="${act}:${v}" aria-pressed="${v===cur}">${l}</button>`).join('')}</div>`;
@@ -967,7 +991,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ln]');if(!
   else if(a==='fdir'){lnRead();LF.dir=x;lnEdit(null,{keep:true})}
   else if(a==='planon'){lnRead();LF.planOn=!LF.planOn;lnEdit(null,{keep:true})}
   else if(a==='pmode'){lnRead();lnPM=x;lnEdit(null,{keep:true})}
-  else if(a==='save')lnSave()});
+  else if(a==='save')lnSave();else if(a==='dbimp')lnImportForm();else if(a==='dbgo')lnImportRun()});
 document.addEventListener('input',e=>{const id=e.target.id||'';if(id.startsWith('lf-'))lnUpd();else if(id.startsWith('lm-'))lnMvUpd()});
 document.addEventListener('change',e=>{const id=e.target.id||'';if(id.startsWith('lf-'))lnUpd();else if(id.startsWith('lm-'))lnMvUpd()});
 /* ---------- events ---------- */
