@@ -903,8 +903,10 @@ function vLoanDetail(id){const d=lnList().find(x=>x.id===id);if(!d){LV.id=null;r
   ${d.note||(!d.plan&&d.due)?`<div class="card pad small">${d.due&&!d.plan?'約定還清日：'+esc(d.due)+'<br>':''}${d.note?'備註：'+esc(d.note):''}</div>`:''}
   <div class="btns" style="grid-template-columns:1fr 1fr 1fr"><button class="btn" data-ln="edit:${esc(d.id)}">編輯</button><button class="btn" data-ln="close:${esc(d.id)}">${d.closed?'重新開啟':'直接結清'}</button><button class="btn danger" data-ln="del:${esc(d.id)}">刪除</button></div></div>`}
 /* ---- 借款設定（同債務小本：帳戶與對象、所屬銀行、備份與匯出） ---- */
-function vLoanSettings(){const ledger=new Set(A.map(a=>a.name)),used=new Set(lnList().flatMap(d=>[d.from,d.to]));
-  const names=[...new Set([...A.filter(a=>!a.archived).map(a=>a.name),...LPT.map(p=>p.name),...used])].filter(n=>n&&n!=='我');
+const lnOpenNames=()=>new Set(lnList().filter(d=>!lnDone(d)).flatMap(d=>[d.from,d.to]));
+function vLoanSettings(){const ledger=new Set(A.map(a=>a.name)),used=new Set(lnList().flatMap(d=>[d.from,d.to])),openN=lnOpenNames();
+  /* 不是我的帳戶、又沒有未結清借款的對象（例如已經還清的人）不顯示 */
+  const names=[...new Set([...A.filter(a=>!a.archived).map(a=>a.name),...LPT.filter(p=>p.mine).map(p=>p.name),...[...used].filter(n=>lnMine(n)||openN.has(n))])].filter(n=>n&&n!=='我');
   const rows=names.map(n=>({n,mine:lnMine(n),led:ledger.has(n),bank:(LPT.find(p=>p.name===n)||{}).bank||''})).sort((a,b)=>(b.mine-a.mine)||(b.led-a.led)||a.n.localeCompare(b.n,'zh-Hant'));
   return`<div class="dbk">${lnTop('借款設定',true)}
   <div class="h2row"><h2>帳戶與對象</h2></div><div class="small" style="padding:0 4px">開關打開＝我的帳戶；同一家銀行的帳戶填同一個銀行名稱。帳本的帳戶固定是我的帳戶，名稱請到帳本的帳戶設定修改。</div>
@@ -975,7 +977,7 @@ function lnEdit(d,opt={}){const mineList=myNames();
   <div class="field" id="lf-newwrap" ${LF.acct==='__new'||!opts.length?'':'hidden'}><label for="lf-new">新帳戶名稱（只用在借款，不會新增到帳本）</label><input id="lf-new" maxlength="40" placeholder="例如：國泰世華（質押存股）" value="${esc(LF.newAcct)}"></div>
   <div class="field"><label for="lf-other">${LF.dir==='out'?'借給誰（欠錢的一方）':'向誰借（借錢給我的一方）'}</label><input id="lf-other" list="lf-plist" maxlength="40" autocomplete="off" placeholder="人名，或另一個自己的帳戶" value="${esc(LF.other)}"></div>
   <label class="ck" id="lf-othernew" hidden><input type="checkbox" id="lf-othermine" ${LF.otherMine?'checked':''}> 這也是我的帳戶（帳戶間互借）</label>
-  <datalist id="lf-plist">${[...new Set([...mineList,...LPT.map(p=>p.name)])].map(n=>`<option value="${esc(n)}">${lnMine(n)?'我的帳戶':'其他對象'}</option>`).join('')}</datalist>
+  <datalist id="lf-plist">${[...new Set([...mineList,...LPT.filter(p=>p.mine||lnOpenNames().has(p.name)).map(p=>p.name)])].map(n=>`<option value="${esc(n)}">${lnMine(n)?'我的帳戶':'其他對象'}</option>`).join('')}</datalist>
   <div class="small" id="lf-flow"></div>
   <div class="field" id="lf-mergewrap" hidden><label for="lf-merge">這兩方已有未結清的借款</label><select id="lf-merge"></select></div>
   <div class="field"><label for="lf-amt">${LF.adds.length?'原始本金（不含增加）':'金額'}</label><div style="display:flex;gap:8px;align-items:center"><input id="lf-amt" class="bignum" inputmode="decimal" placeholder="0" value="${esc(LF.amount)}" style="flex:1">
@@ -1019,14 +1021,14 @@ function lnUpd(){if(!$('#lf-acct'))return;lnRead();const a=lnAcctName(),o=LF.oth
     H.innerHTML=`每月應繳 <b class="num">${esc(lm(rw[0].amt,D))}</b>（第一期本金 ${esc(lm(rw[0].prin,D))}＋利息 ${esc(lm(rw[0].int,D))}）<br>共 ${rw.length} 期，總利息約 ${esc(lm(L.totInt,D))}，最後一期 ${R.length?roc(R.at(-1).date):''}<br>本息平均攤還；提前多還會扣本金、期數不變，之後每月金額自動變少。<br><b>已經繳一段時間的貸款</b>：金額填「目前剩餘本金」、期數填「剩餘期數」、第一期填「下一次繳款日」。`;return}
   const rows=pl?planRows(pl,tot,0):[];
   H.textContent=!rows.length?'先填金額和第一期日期，這裡會算出每期要還多少。':`共 ${rows.length} 期，每期 ${lm(rows[0].amt,D)}${rows.length>1&&rows.at(-1).amt!==rows[0].amt?`（最後一期 ${lm(rows.at(-1).amt,D)}）`:''}，最後一期 ${rows.at(-1).date}`}
-async function lnSaveParties(list){LPT=list;await w(()=>C('loans').doc('_parties').set({list}))}
+async function lnSaveParties(list,keep=[]){const on=lnOpenNames();keep.forEach(n=>on.add(n));list=list.filter(p=>p.mine||on.has(p.name)||A.some(a=>a.name===p.name));LPT=list;await w(()=>C('loans').doc('_parties').set({list}))}
 async function lnSave(){lnRead();const amt=num(LF.amount),{f,t}=lnFT(),a=lnAcctName();
   if(!a)return toast(LF.dir==='out'?'請選擇借出的帳戶':'請選擇借進的帳戶');if(!LF.other)return toast(LF.dir==='out'?'請輸入借給誰':'請輸入向誰借');
   if(a===LF.other)return toast('兩邊不能是同一個帳戶');if(!(amt>0))return toast('請輸入金額');
   let plist=LPT.slice(),pch=false;
   if((LF.acct==='__new'||!LF.acct)&&!lnMine(a)){plist.push({name:a.slice(0,40),mine:true,bank:''});pch=true}
   if(!myNames().includes(LF.other)&&!plist.some(p=>p.name===LF.other)&&LF.other!=='我'){plist.push({name:LF.other.slice(0,40),mine:!!LF.otherMine,bank:''});pch=true}
-  if(pch)lnSaveParties(plist);
+  if(pch)lnSaveParties(plist,[a,LF.other]);
   if(LF.merge){const d=lnList().find(x=>x.id===LF.merge);if(d){d.adds.push({id:lnUid(),date:LF.date||today(),amt,note:LF.title||'增加借款'});close();await w(()=>C('loans').doc(d.id).set(JSON.parse(JSON.stringify(d))),'已增加到原本那筆借款');return}}
   const plan=LF.planOn?lnReadPlan():null;if(LF.planOn&&!plan)return toast(lnPM==='loan'?'請填期數、年利率和第一期繳款日':lnPM==='per'?'請填每期金額和第一期還款日':'請填期數和第一期還款日');
   const d={from:f.slice(0,40),to:t.slice(0,40),title:LF.title.slice(0,60),amount:amt,cur:CURS[LF.cur]?LF.cur:'TWD',date:LF.date||today(),due:plan?'':(LF.due||''),note:LF.note.slice(0,120),closed:!!LF.closed,created:LF.created||Date.now(),plan,adds:LF.adds||[],payments:LF.payments||[]};
