@@ -877,7 +877,7 @@ function lnTopCards(open){const R={in:0,out:0,mid:0};for(const d of open){const 
      <button class="tile" data-ln="allopen"><span class="small">未結清借款</span><span class="v">${open.length} 筆</span><span class="small">點此看全部</span></button>
      <button class="tile" data-ln="due"><span class="small">14 天內要還</span><span class="v ${late?'cout':''}">${al.length} 筆</span><span class="small">${late?late+' 筆已逾期':'沒有逾期'}</span></button></div></section>
    <section class="card pad lnslide">
-    <div class="h2row" style="padding:0 0 8px"><h2>各銀行被欠多少</h2><button data-ln="allopen">明細 ›</button></div>
+    <div class="h2row" style="padding:0 0 8px"><h2>各銀行被欠多少</h2></div>
     ${rv.length?`<div class="legend"><span><i style="background:var(--in)"></i>外人欠</span><span><i style="background:var(--mid)"></i>其他帳戶欠</span></div>
     ${rv.map(x=>`<button class="hbar" data-ln="grpgo:b:${esc(x.n)}"><span class="nm">${esc(x.n)}</span><span class="track" style="display:flex"><span style="width:${x.ext/mx*100}%"></span><span class="mid" style="width:${x.mid/mx*100}%"></span></span><b class="num">${esc(fmt(x.tot))}</b></button>`).join('')}`:'<div class="empty">目前沒有借出未收的款項</div>'}</section></div>
   <div class="lndots" aria-hidden="true"><i class="${(LV.slide||0)===0?'on':''}"></i><i class="${LV.slide===1?'on':''}"></i></div>`}
