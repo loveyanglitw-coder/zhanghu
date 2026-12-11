@@ -848,7 +848,7 @@ function lnGroup(key,title,sub,amtHtml,list,who,c){const op=!!LV.open[key];
     ${op?srt.map(d=>lnRow(d,who(d))).join(''):''}</div>`}
 const lnTop=(t,back,extra='')=>`<div class="top">${back?`<button class="ibtn" data-ln="back" aria-label="返回">${lic('back',2)}</button>`:''}<h1>${t}</h1>${extra}${back?'':`<button class="ibtn" data-ln="lnset" aria-label="借款設定">${lic('gear')}</button>`}</div>`;
 function vLoans(){if(LV.page==='settings')return vLoanSettings();if(LV.id)return vLoanDetail(LV.id);
-  const all=lnList(),open=all.filter(d=>!lnDone(d)),done=all.filter(lnDone);const S2=l=>l.reduce((s,d)=>s+ltw(lnRemain(d),d),0);
+  const all=lnList(),open=all.filter(d=>!lnDone(d));const S2=l=>l.reduce((s,d)=>s+ltw(lnRemain(d),d),0);
   const banks={};for(const d of open){if(!lnMine(d.from))continue;const b=bankOf(d.from);(banks[b]=banks[b]||[]).push(d)}
   const groups=Object.entries(banks).map(([b,l])=>{const multi=new Set(l.map(d=>d.from)).size>1||l.some(d=>d.from!==b);
     return{key:'b:'+b,title:b,list:l,tot:S2(l),mid:l.filter(d=>lnMine(d.to)).length,who:d=>multi?`${d.to}（欠 ${d.from}）`:d.to}}).sort((a,b)=>b.tot-a.tot);
@@ -863,7 +863,6 @@ function vLoans(){if(LV.page==='settings')return vLoanSettings();if(LV.id)return
   ${idle.length?`<div class="small" style="padding:0 4px">沒有借出：${idle.map(esc).join('、')}</div>`:''}
   ${out.length?`<div class="h2row"><h2>向外人借的</h2></div>${lnGroup('out','我欠外人',`${out.length} 筆・向外人借`,`<b class="num cout" style="font-size:17px">${esc(fmt(sP))}</b>`,out,d=>`${d.to} 欠 ${d.from}`,'var(--out)')}`:''}
   ${oth.length?lnGroup('oth','他人之間',`${oth.length} 筆`,`<b class="num" style="font-size:17px">${esc(fmt(S2(oth)))}</b>`,oth,d=>`${d.to} 欠 ${d.from}`,'var(--muted)'):''}
-  ${done.length?`<div class="h2row"><h2>已結清</h2></div>${lnGroup('done','已結清',`${done.length} 筆`,'',done,d=>`${d.to} 欠 ${d.from}`,'var(--ok)')}`:''}
   <div class="small" style="padding:0 4px">帳戶之間互借只記在借出（被欠）的銀行。點標題展開，點一筆看明細。按右下角 ＋ 記一筆借款。借款紀錄不會影響帳戶餘額與收支；外幣借款合計依最新匯率換算成台幣。</div></div>`}
 function vLoanDetail(id){const d=lnList().find(x=>x.id===id);if(!d){LV.id=null;return vLoans()}
   const p=lnPaid(d),tot=lnTotal(d),pct=lnProg(d),done=lnDone(d),k=lnKind(d),bl=isBankLoan(d),rows=lnSched(d),nx=rows.find(r=>r.st!=='paid');
