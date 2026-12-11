@@ -212,6 +212,16 @@ input.autod{background:#e6f6f6;transition:background .3s}
 .dbk .bhead{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;background:var(--card);text-align:left;color:var(--ink);min-height:0}
 .dbk .bgrp.open .bhead{background:var(--sunk);border-bottom:1px solid var(--line)}.dbk .bhead .main{flex:1;min-width:0;display:flex;flex-direction:column}.dbk .bhead .t{font-weight:700;font-size:16px}
 .dbk .bhead .chev{transition:transform .15s}.dbk .bgrp.open .bhead .chev{transform:rotate(90deg)}
+.dbk .lncar{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -2px;padding:0 2px}
+.dbk .lncar::-webkit-scrollbar{display:none}.dbk .lnslide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+.dbk .hero .inc{color:#9DBBFF}.dbk .hero .outc{color:#FF8A80}.dbk .hero .midc{color:#7FE0EA}
+.dbk .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dbk .tile{background:var(--card);color:var(--ink);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px;border:0;text-align:left;min-height:0}.dbk .tile .v{font:700 22px var(--f-num)}
+.dbk .hbar{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border:0;background:none;width:100%;text-align:left;color:var(--ink);min-height:0}
+.dbk .hbar .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dbk .hbar .track{height:14px;border-radius:4px;background:var(--sunk);overflow:hidden}
+.dbk .hbar .track span{display:block;height:100%;background:var(--in)}.dbk .hbar .track span.mid{background:var(--mid)}
+.dbk .legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}.dbk .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.dbk .lndots{display:flex;justify-content:center;gap:6px;margin-top:-4px}.dbk .lndots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dbk .lndots i.on{background:var(--accent);width:18px;border-radius:4px}
 .dbk textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);font-size:14px}
 </style>
 </head>
@@ -462,7 +472,7 @@ function vSettings(){
 function render(){
   if(!bid)return;
   const v={home:vHome,list:vList,report:vReport,loans:vLoans,settings:vSettings}[view]||vHome;
-  $('#app').innerHTML=v();
+  $('#app').innerHTML=v();if(view==='loans')lnAfter();
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   $('#fab').style.display=db&&!(view==='loans'&&LV.page)?'':'none';
 }
@@ -847,6 +857,37 @@ function lnGroup(key,title,sub,amtHtml,list,who,c){const op=!!LV.open[key];
     <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${LNI.right}</svg></button>
     ${op?srt.map(d=>lnRow(d,who(d))).join(''):''}</div>`}
 const lnTop=(t,back,extra='')=>`<div class="top">${back?`<button class="ibtn" data-ln="back" aria-label="返回">${lic('back',2)}</button>`:''}<h1>${t}</h1>${extra}${back?'':`<button class="ibtn" data-ln="lnset" aria-label="借款設定">${lic('gear')}</button>`}</div>`;
+
+/* ---- 上方：左右滑動的兩張卡（對外金額＋待還筆數／各銀行被欠多少） ---- */
+function lnUpcoming(days){const out=[];for(const d of lnList()){if(lnDone(d))continue;
+  if(d.plan){for(const r of lnSched(d)){if(r.st==='paid')continue;const n=daysTo(r.date);if(n<=days)out.push({d,date:r.date,amt:r.left,txt:`第 ${r.k} 期`,n})}}
+  else if(d.due){const n=daysTo(d.due);if(n<=days)out.push({d,date:d.due,amt:lnRemain(d),txt:'約定還清',n})}}
+  return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
+function lnTopCards(open){const R={in:0,out:0,mid:0};for(const d of open){const k=lnKind(d);if(k in R)R[k]+=ltw(lnRemain(d),d)}
+  const al=lnUpcoming(14),late=al.filter(a=>a.n<0).length;
+  const m={};for(const d of open){if(!lnMine(d.from))continue;const b=bankOf(d.from),r=ltw(lnRemain(d),d),x=m[b]=m[b]||{n:b,tot:0,ext:0,mid:0};x.tot+=r;x[lnMine(d.to)?'mid':'ext']+=r}
+  const rv=Object.values(m).sort((a,b)=>b.tot-a.tot),mx=Math.max(1,...rv.map(x=>x.tot));
+  return`<div class="lncar" id="lncar">
+   <section class="hero lnslide">
+    <div style="display:flex;flex-direction:column;gap:8px">
+     <div class="hrow"><span>外人欠我</span><span class="num inc">${esc(fmt(R.in))}</span></div>
+     <div class="hrow"><span>我欠外人</span><span class="num outc">${esc(fmt(R.out))}</span></div>
+     <div class="hrow"><span>帳戶間互借（不影響淨額）</span><span class="num midc">${esc(fmt(R.mid))}</span></div></div>
+    <div class="tiles">
+     <button class="tile" data-ln="allopen"><span class="small">未結清借款</span><span class="v">${open.length} 筆</span><span class="small">點此看全部</span></button>
+     <button class="tile" data-ln="due"><span class="small">14 天內要還</span><span class="v ${late?'cout':''}">${al.length} 筆</span><span class="small">${late?late+' 筆已逾期':'沒有逾期'}</span></button></div></section>
+   <section class="card pad lnslide">
+    <div class="h2row" style="padding:0 0 8px"><h2>各銀行被欠多少</h2><button data-ln="allopen">明細 ›</button></div>
+    ${rv.length?`<div class="legend"><span><i style="background:var(--in)"></i>外人欠</span><span><i style="background:var(--mid)"></i>其他帳戶欠</span></div>
+    ${rv.map(x=>`<button class="hbar" data-ln="grpgo:b:${esc(x.n)}"><span class="nm">${esc(x.n)}</span><span class="track" style="display:flex"><span style="width:${x.ext/mx*100}%"></span><span class="mid" style="width:${x.mid/mx*100}%"></span></span><b class="num">${esc(fmt(x.tot))}</b></button>`).join('')}`:'<div class="empty">目前沒有借出未收的款項</div>'}</section></div>
+  <div class="lndots" aria-hidden="true"><i class="${(LV.slide||0)===0?'on':''}"></i><i class="${LV.slide===1?'on':''}"></i></div>`}
+function lnAfter(){const c=document.getElementById('lncar');if(!c)return;c.scrollLeft=(LV.slide||0)*c.clientWidth;
+  c.addEventListener('scroll',()=>{const i=Math.round(c.scrollLeft/Math.max(1,c.clientWidth));if(i!==LV.slide){LV.slide=i;document.querySelectorAll('.lndots i').forEach((d,k)=>d.classList.toggle('on',k===i))}},{passive:true})}
+function lnDueSheet(){const al=lnUpcoming(14);
+  open(`<h3>14 天內要還<button class="ib" data-act="close" aria-label="關閉">×</button></h3><div class="dbk dbk-sheet">
+  ${al.length?`<div class="list">${al.map(a=>`<button class="row tap" data-ln="duego:${esc(a.d.id)}"><span class="main"><span class="t">${esc(a.d.to)} <span class="small">欠</span> ${esc(a.d.from)}</span><span class="st">${esc(a.txt)}・${esc(a.d.title||'未填項目')}</span></span>
+    <span style="display:flex;flex-direction:column;align-items:flex-end"><b class="num">${esc(lm(a.amt,a.d))}</b><span class="chip ${a.n<0?'late':'soon'}">${a.n<0?'逾期 '+(-a.n)+' 天':a.n?md(a.date)+'・'+a.n+' 天後':'今天'}</span></span></button>`).join('')}</div>`:'<div class="card"><div class="empty">14 天內沒有要還的款項。<br>設定分期或約定還清日的借款會出現在這裡。</div></div>'}
+  <button class="btn" data-act="close">關閉</button></div>`)}
 function vLoans(){if(LV.page==='settings')return vLoanSettings();if(LV.id)return vLoanDetail(LV.id);
   const all=lnList(),open=all.filter(d=>!lnDone(d));const S2=l=>l.reduce((s,d)=>s+ltw(lnRemain(d),d),0);
   const banks={};for(const d of open){if(!lnMine(d.from))continue;const b=bankOf(d.from);(banks[b]=banks[b]||[]).push(d)}
@@ -857,7 +898,7 @@ function vLoans(){if(LV.page==='settings')return vLoanSettings();if(LV.id)return
   const idle=[...new Set(myNames().filter(n=>n!=='我').map(bankOf))].filter(b=>!banks[b]);
   const allOpen=groups.length&&groups.every(g=>LV.open[g.key]);
   return`<div class="dbk">${lnTop('借款')}
-  <div class="card pad grid3">${lkv('各銀行借出未收',esc(fmt(sR)),'cin')}${lkv('其中帳戶間',esc(fmt(S2(open.filter(d=>lnKind(d)==='mid')))),'cmid')}${lkv('我欠外人',esc(fmt(sP)),'cout')}</div>
+  ${lnTopCards(open)}
   <div class="h2row"><h2>依借出銀行</h2>${groups.length?`<button data-ln="allgrp">${allOpen?'全部收合':'全部展開'}</button>`:''}</div>
   ${groups.length?groups.map(g=>lnGroup(g.key,g.title,`${g.list.length} 筆${g.mid?'・其中 '+g.mid+' 筆帳戶間':''}`,`<b class="num cin" style="font-size:17px">${esc(fmt(g.tot))}</b>`,g.list,g.who,'var(--accent)')).join(''):`<div class="card"><div class="empty">目前沒有借出未收的款項</div></div>`}
   ${idle.length?`<div class="small" style="padding:0 4px">沒有借出：${idle.map(esc).join('、')}</div>`:''}
@@ -1063,6 +1104,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ln]');if(!
   else if(a==='lncsv')lnDownload((x==='tx'?'借款交易明細-':'借款總表-')+today()+'.csv',lnCsv(x),'text/csv');
   else if(a==='lncopy'){const t=lnBackup();(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('已複製備份文字，可以貼到記事本或債務小本保存')).catch(()=>{open(`<h3>備份文字<button class="ib" data-act="close" aria-label="關閉">×</button></h3><div class="dbk dbk-sheet"><div class="small">自動複製失敗，請全選下方文字後複製保存。</div><textarea rows="10">${esc(t)}</textarea><button class="btn" data-act="close">關閉</button></div>`)})}
   else if(a==='grp'){LV.open[rest]=!LV.open[rest];render()}
+  else if(a==='allopen'){document.querySelectorAll('[data-ln^="grp:"]').forEach(n=>LV.open[n.dataset.ln.slice(4)]=true);render();document.querySelector('.dbk .h2row')?.scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(a==='grpgo'){const k=rest.slice(0);LV.open[k]=true;render();const el=document.querySelector(`[data-ln="grp:${CSS&&CSS.escape?CSS.escape(k):k}"]`);el&&el.scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(a==='due')lnDueSheet();else if(a==='duego'){close();LV.id=rest;render();scrollTo(0,0)}
   else if(a==='allgrp'){const ks=[...document.querySelectorAll('[data-ln^="grp:b:"]')].map(n=>n.dataset.ln.slice(4));const all=ks.every(k=>LV.open[k]);ks.forEach(k=>LV.open[k]=!all);render()}
   else if(a==='pay'||a==='add')lnMove(x,a);else if(a==='mvmode'){LM.mode=x;lnMove(LM.id,x)}
   else if(a==='fill'){$('#lm-amt').value=x;lnMvUpd()}else if(a==='mvsave')lnMvSave();
