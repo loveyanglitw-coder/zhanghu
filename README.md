@@ -3,6 +3,8 @@
 - 公開版：https://loveyanglitw-coder.github.io/zhanghu/ — 任何人用 Email 與密碼註冊登入，每人一份自己的帳本（Firestore `ledger/{uid}`）。
 - 個人版：https://loveyanglitw-coder.github.io/zhanghu/me/ — 只限擁有者帳號（Firestore `ledgerMe/{uid}`）。
 
+黃金市值：GitHub Actions（`.github/workflows/gold.yml`）週一到週五 9:41、13:41、16:41 從臺灣銀行抓「黃金存摺 1 公克」牌價寫到 `data/gold.json`；App 用「克數 × 本行買進價」算黃金市值與未實現損益。
+
 Firebase 設定在 `firebase-config.js`（專案 xinglv-trip，與旅遊規劃 App 共用）。修改 `index.html` 後執行 `./build.sh` 產生個人版 `me/`。
 
 # 打工人歷程（dagong/）

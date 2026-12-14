@@ -257,7 +257,9 @@ const rate=c=>!c||c==='TWD'?1:(+(FXR&&FXR[c])||FXFB[c]||1);
 const curOf=id=>(typeof acct==='function'&&acct(id)?.cur)||'TWD';const rateOf=id=>rate(curOf(id));
 const tw=t=>{const r=rateOf(t.account);return r===1?(+t.amount||0):Math.round((+t.amount||0)*r)};
 const balTW=id=>{const r=rateOf(id);return r===1?bal(id):Math.round(bal(id)*r)};
-const fxMV=h=>h.asset==='fx'?Math.round((+h.shares||0)*rate(h.code)):(rateOf(h.aid)===1?h.cost:Math.round(h.cost*rateOf(h.aid)));
+let GOLDP=(()=>{try{return JSON.parse(localStorage.getItem('zh-gold'))||null}catch{return null}})();
+const gMV=h=>h.asset==='gold'&&h.shares>0&&GOLDP&&+GOLDP.buy>0;
+const fxMV=h=>h.asset==='fx'?Math.round((+h.shares||0)*rate(h.code)):gMV(h)?Math.round((+h.shares||0)*GOLDP.buy):(rateOf(h.aid)===1?h.cost:Math.round(h.cost*rateOf(h.aid)));
 const fmtC=(n,c)=>{if(!c||c==='TWD')return fmt(n);const v=Math.round((+n||0)*(c==='JPY'?1:100))/(c==='JPY'?1:100);return (v<0?'−':'')+CURS[c].s+Math.abs(v).toLocaleString('zh-TW',{maximumFractionDigits:c==='JPY'?0:2})};
 const fsh=n=>(+n||0).toLocaleString('zh-TW',{maximumFractionDigits:3});
 const mlabel=m=>{const[y,mo]=m.split('-');return y+' 年 '+(+mo)+' 月（民國 '+(y-1911)+' 年）'};
@@ -322,10 +324,10 @@ function txRow(t,rel){
   <div class="amt num ${cls}">${sign}${esc((k==='xfer'&&rel&&rel===t.toAccount&&t.toAmount!=null&&t.toAmount!==''?fmtC(t.toAmount,curOf(t.toAccount)):fmtC(t.amount,curOf(t.account))).replace('−',''))}${pl}</div></div>`}
 
 function holdRows(list){return list.map(h=>{const avg=h.shares>0?fsh(Math.round(h.cost/h.shares*(h.asset==='fx'?10000:100))/(h.asset==='fx'?10000:100)):'';
-  return `<div class="hold" data-hold="${esc(hkey(h))}"><b>${esc(hname(h))}${h.shares<=0?'（已賣出）':''}</b><b class="r num">${esc(h.asset==='fx'&&h.shares>0?fmt(fxMV(h)):fmtC(h.cost,curOf(h.aid)))}</b>
-  <span>${esc(aname(h.aid))}・${esc(fsh(h.shares))} ${esc(unitOf(h.asset,h.code))}${avg?'・'+(h.asset==='fx'?'平均匯率 ':'均價 ')+esc(avg):''}</span><span class="r">${h.asset==='stock'?'累計股利 <span class="num">'+esc(fmt(h.div))+'</span>':h.asset==='fx'&&h.shares>0?(()=>{const g=Math.round(fxMV(h)-h.cost);return '成本 <span class="num">'+esc(fmt(h.cost))+'</span>・匯差 <span class="num '+(g>0?'in':g<0?'out':'')+'">'+(g>0?'+':'')+esc(fmt(g))+'</span>'})():''}</span></div>`}).join('')}
+  return `<div class="hold" data-hold="${esc(hkey(h))}"><b>${esc(hname(h))}${h.shares<=0?'（已賣出）':''}</b><b class="r num">${esc((h.asset==='fx'&&h.shares>0)||gMV(h)?fmt(fxMV(h)):fmtC(h.cost,curOf(h.aid)))}</b>
+  <span>${esc(aname(h.aid))}・${esc(fsh(h.shares))} ${esc(unitOf(h.asset,h.code))}${avg?'・'+(h.asset==='fx'?'平均匯率 ':'均價 ')+esc(avg):''}</span><span class="r">${h.asset==='stock'?'累計股利 <span class="num">'+esc(fmt(h.div))+'</span>':(h.asset==='fx'&&h.shares>0)||gMV(h)?(()=>{const g=Math.round(fxMV(h)-h.cost);return '成本 <span class="num">'+esc(fmt(h.cost))+'</span>・'+(h.asset==='fx'?'匯差':'損益')+' <span class="num '+(g>0?'in':g<0?'out':'')+'">'+(g>0?'+':'')+esc(fmt(g))+'</span>'})():''}</span></div>`}).join('')}
 function invSections(H){return ['stock','fx','gold'].map(a=>{const l=H.filter(h=>h.asset===a);if(!l.length)return'';const c=l.reduce((s,h)=>s+fxMV(h),0);
-  return `<div class="day"><span>${a==='stock'?'存股':AS[a].n+(a==='fx'?'（市值，匯率 '+(FXR?.date||'')+'）':'')}</span><span class="num">${esc(fmt(c))}</span></div><div class="card">${holdRows(l)}</div>`}).join('')}
+  return `<div class="day"><span>${a==='stock'?'存股':AS[a].n+(a==='fx'?'（市值，匯率 '+(FXR?.date||'')+'）':a==='gold'&&GOLDP?.buy?'（市值，台銀牌價 '+fsh(GOLDP.buy)+'/克・'+(GOLDP.date||'')+'）':'')}</span><span class="num">${esc(fmt(c))}</span></div><div class="card">${holdRows(l)}</div>`}).join('')}
 
 const PAL=['#0f6e56','#a86b14','#2f5fa8','#9b5a8c','#6f9a3a','#c0504d'];
 function pieCard(){
@@ -395,7 +397,7 @@ function vHome(){
    <div class="curseg" role="group" aria-label="顯示幣別">${[['TWD','台幣'],['JPY','日幣'],['USD','美元']].map(([c,n])=>`<button data-cur="${c}" class="${tc===c?'on':''}" aria-pressed="${tc===c}">${n}</button>`).join('')}</div></div>
    <div class="lbl">總資產（${live().length} 個帳戶${H.length?'＋投資':''}）</div><div class="big num">${esc(cv(cash+stk))}</div>
    ${tc!=='TWD'?`<div class="split">≈ <b class="num">${esc(fmt(cash+stk))}</b>（1 ${CURS[tc].n} = ${rate(tc)} 台幣${FXR?.date?'・'+esc(FXR.date):''}）</div>`:''}
-   ${H.length?`<div class="split">現金 <b class="num">${esc(cv(cash))}</b>　投資${H.some(h=>h.asset==='fx')?'（外幣以市值）':'成本'} <b class="num">${esc(cv(stk))}</b></div>`:''}
+   ${H.length?`<div class="split">現金 <b class="num">${esc(cv(cash))}</b>　投資${H.some(h=>h.asset==='fx'||gMV(h))?'（外幣、黃金以市值）':'成本'} <b class="num">${esc(cv(stk))}</b></div>`:''}
    <div class="trio"><div>本月收入<b class="num">${esc(cv(i))}</b></div><div>本月支出<b class="num">${esc(cv(o))}</b></div><div>本月結餘<b class="num">${esc(cv(i-o))}</b></div></div>
   </div></section>
   <div class="wrap">${LOCAL?localNote():''}${divCards()}${recurCards()}<h2>帳戶 <button class="btn ghost" data-act="newacct" style="min-height:40px">＋ 新增帳戶</button></h2>
@@ -403,7 +405,7 @@ function vHome(){
    <div class="nm"><b>${esc(a.name)}</b><span>${esc([a.bank||'',(a.cur||'TWD')!=='TWD'?CURS[a.cur].n+'帳戶':''].filter(Boolean).join('・'))}</span></div><div class="bal num ${bal(a.id)<0?'out':''}">${esc(fmtC(bal(a.id),a.cur))}${(a.cur||'TWD')!=='TWD'?`<small>≈ ${esc(fmt(balTW(a.id)))}</small>`:''}${sc?`<small>投資成本 ${esc(fmt(sc))}</small>`:''}</div></div>`}).join('')
    :`<div class="empty">這本帳本還沒有帳戶。先新增銀行帳戶，填入目前的餘額當作期初餘額。<br><br><button class="btn" data-act="newacct">新增第一個帳戶</button></div>`}</div>
   ${live().length?pieCard():''}
-  ${H.length?`<h2>投資 <small>依買進成本</small></h2>${invSections(H)}`:''}
+  ${H.length?`<h2>投資 <small>股票依買進成本，外幣、黃金依市值</small></h2>${invSections(H)}`:''}
   <h2>最近紀錄 ${T.length?'<a href="#list" style="font-size:14px;color:var(--g2)">全部</a>':''}</h2>
   <div class="card">${recent.length?recent.map(t=>txRow(t)).join(''):'<div class="empty">還沒有任何紀錄。按右下角 ＋ 記第一筆。</div>'}</div></div>`}
 
@@ -445,7 +447,7 @@ function vReport(){
   <div class="card" style="margin-top:10px"><div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:14px">
    <tr style="color:var(--mute)"><td style="padding:8px 12px">月份</td><td style="text-align:right;padding:8px">收入</td><td style="text-align:right;padding:8px">支出</td><td style="text-align:right;padding:8px 12px">結餘</td></tr>
    ${ms.map((m,k)=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 12px">${esc(m)}</td><td class="num in" style="text-align:right;padding:8px">${esc(fmt(sums[k].i))}</td><td class="num out" style="text-align:right;padding:8px">${esc(fmt(sums[k].o))}</td><td class="num" style="text-align:right;padding:8px 12px">${esc(fmt(sums[k].i-sums[k].o))}</td></tr>`).join('')}</table></div></div>
-  ${H.length?`<h2>投資明細 <small>月底持有・依成本</small></h2>${invSections(H)}`:''}</div>`}
+  ${H.length?`<h2>投資明細 <small>月底持有・股票依成本，外幣、黃金依最新市值</small></h2>${invSections(H)}`:''}</div>`}
 
 function catEditor(key,title){return `<h2>${title} <button class="btn ghost" data-act="catbind" data-key="${key}" style="min-height:40px">綁定帳戶</button> <button class="btn ghost" data-act="catren" data-key="${key}" style="min-height:40px">改名</button></h2><div class="card" style="padding:14px"><div class="chips">${(S[key]||[]).map((c,k)=>`<button class="chip" data-delcat="${key}" data-k="${k}" aria-label="刪除 ${esc(c)}">${esc(c)}${(S.catAcct||{})[c]&&acct(S.catAcct[c])?`<small class="cb">${esc(acct(S.catAcct[c]).name)}</small>`:''}<i>×</i></button>`).join('')}</div>
   <div style="display:flex;gap:8px;margin-top:12px"><input id="nc-${key}" placeholder="新增分類"><button class="btn" data-addcat="${key}">新增</button></div></div>`}
@@ -570,6 +572,7 @@ function holdSheet(key){st.hk=key;const h=holdings().find(x=>hkey(x)===key);if(!
   <p class="note" style="margin-top:-8px">${esc(aname(aid))}・買進 ${nb} 筆、賣出 ${ns} 筆${asset==='stock'?'、股利 '+nd+' 筆':''}</p>
   <div class="hstat"><div><span>目前持有</span><b class="num">${esc(fsh(h.shares))}</b> ${esc(u)}</div><div><span>持有成本</span><b class="num">${esc(fmt(h.cost))}</b></div>
    <div><span>${fx?'平均匯率':'均價'}</span><b class="num">${esc(avg)}</b></div><div><span>${asset==='stock'?'累計股利':'已實現損益'}</span><b class="num">${esc(fmt(asset==='stock'?h.div:h.real))}</b></div>
+   ${gMV(h)?(()=>{const v=fxMV(h),g=Math.round(v-h.cost);return `<div><span>市值（台銀牌價 ${esc(fsh(GOLDP.buy))}/克）</span><b class="num">${esc(fmt(v))}</b></div><div><span>未實現損益</span><b class="num ${g<0?'out':g>0?'in':''}">${g>0?'+':''}${esc(fmt(g))}</b></div><div style="grid-column:1/-1"><span>牌價時間</span><b>${esc((GOLDP.date||'')+' '+(GOLDP.time||''))}</b></div>`})():''}
    ${asset==='stock'?`<div style="grid-column:1/-1"><span>賣出已實現損益（依平均成本）</span><b class="num ${h.real<0?'out':h.real>0?'in':''}">${esc(fmt(h.real))}</b></div>`:''}</div>
   <div class="hacts"><button class="btn" data-hnew="buy">＋ 買進</button>${h.shares>0?'<button class="btn ghost" data-hnew="sell">賣出</button>':''}${asset==='stock'?'<button class="btn ghost" data-hnew="div">股利入帳</button>':''}</div>
   <div class="day"><span>交易紀錄</span><span>點一筆可以修改</span></div>
@@ -756,6 +759,10 @@ let MKT=null,MKTp=null;const DIVDONE={};
 function loadMkt(){if(MKT)return Promise.resolve(MKT);if(MKTp)return MKTp;
   const urls=['https://loveyanglitw-coder.github.io/wenwencun/data/market.json','https://raw.githubusercontent.com/loveyanglitw-coder/wenwencun/main/data/market.json'];
   MKTp=(async()=>{for(const u of urls){try{const r=await fetch(u,{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.events){MKT=j;if(j.fx&&+j.fx.USD){FXR={USD:+j.fx.USD,JPY:+j.fx.JPY,date:j.fx.date||j.date};try{localStorage.setItem('zh-fx',JSON.stringify(FXR))}catch{}try{if(!isOpen())render()}catch{}}return j}}}catch(e){}}MKTp=null;return null})();return MKTp}
+/* 黃金牌價：讀本專案 GitHub Actions 每個工作日抓的臺灣銀行黃金存摺牌價（data/gold.json） */
+let GOLDq=null;
+function loadGold(){if(GOLDq)return GOLDq;GOLDq=fetch((location.pathname.includes('/me/')?'../':'./')+'data/gold.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&+j.buy>0){const ch=!GOLDP||GOLDP.buy!==+j.buy||GOLDP.date!==j.date;GOLDP={buy:+j.buy,sell:+j.sell,date:j.date,time:j.time||''};try{localStorage.setItem('zh-gold',JSON.stringify(GOLDP))}catch{}if(ch){try{if(!isOpen())render()}catch{}}}}).catch(()=>{});return GOLDq}
+setTimeout(loadGold,0);
 const addDays=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 async function detectDivs(id){if(bid!==id||DIVDONE[id]||!ready.a||!ready.t||!ready.p)return;DIVDONE[id]=true;
   const m=await loadMkt();if(!m||bid!==id){if(!m)DIVDONE[id]=false;return}
