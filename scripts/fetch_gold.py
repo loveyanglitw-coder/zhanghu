@@ -1,6 +1,7 @@
 # 產生 data/gold.json：黃金每公克新台幣價格，給帳務記錄簿算黃金市值用
 # 1. 先試臺灣銀行「黃金存摺 1 公克」牌價（sell=本行賣出、buy=本行買進，市值用 buy）
-# 2. 台銀擋掉 GitHub 主機時，改用國際金價（XAU/USD）× 美元匯率 ÷ 31.1035 換算每公克（buy=sell=換算價）
+# 2. 台銀擋掉 GitHub 主機時，改用國際金價（XAU/USD）× 美元匯率 ÷ 31.1035 換算每公克
+#    sell=換算價；buy=換算價打 99 折（貼近台銀回售價，市值用 buy）
 import json, re, html, datetime, urllib.request, os, csv, io
 
 UA = {'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'zh-TW'}
@@ -51,7 +52,7 @@ def intl():
             if not (500 < xau < 20000 and 20 < usd < 50):
                 raise ValueError(f'數字異常 {xau} {usd}')
             g = round(xau * usd / OZ, 1)
-            return {'date': d or now.date().isoformat(), 'time': tm[:5] if tm else '', 'sell': g, 'buy': g,
+            return {'date': d or now.date().isoformat(), 'time': tm[:5] if tm else '', 'sell': g, 'buy': round(g * 0.99, 1), 'disc': 0.99,
                     'src': f'國際金價換算（XAU/USD {xau:g} × 匯率 {usd:g} ÷ 31.1035）', 'intl': True}
         except Exception as e:
             errs.append(f'{name}: {e}')

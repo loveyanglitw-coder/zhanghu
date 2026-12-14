@@ -258,7 +258,7 @@ const curOf=id=>(typeof acct==='function'&&acct(id)?.cur)||'TWD';const rateOf=id
 const tw=t=>{const r=rateOf(t.account);return r===1?(+t.amount||0):Math.round((+t.amount||0)*r)};
 const balTW=id=>{const r=rateOf(id);return r===1?bal(id):Math.round(bal(id)*r)};
 let GOLDP=(()=>{try{return JSON.parse(localStorage.getItem('zh-gold'))||null}catch{return null}})();
-const goldSrc=()=>GOLDP?.intl?'國際金價換算':'台銀牌價';
+const goldSrc=()=>GOLDP?.intl?'國際金價換算打99折':'台銀牌價';
 const gMV=h=>h.asset==='gold'&&h.shares>0&&GOLDP&&+GOLDP.buy>0;
 const fxMV=h=>h.asset==='fx'?Math.round((+h.shares||0)*rate(h.code)):gMV(h)?Math.round((+h.shares||0)*GOLDP.buy):(rateOf(h.aid)===1?h.cost:Math.round(h.cost*rateOf(h.aid)));
 const fmtC=(n,c)=>{if(!c||c==='TWD')return fmt(n);const v=Math.round((+n||0)*(c==='JPY'?1:100))/(c==='JPY'?1:100);return (v<0?'−':'')+CURS[c].s+Math.abs(v).toLocaleString('zh-TW',{maximumFractionDigits:c==='JPY'?0:2})};
