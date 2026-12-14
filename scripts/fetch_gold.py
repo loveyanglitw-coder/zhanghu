@@ -12,6 +12,9 @@ text = re.sub(r'\s+', ' ', text)
 
 start = text.find('黃金存摺')
 if start < 0:
+    i = text.find('公克')
+    print('頁面長度', len(raw), '標題', re.findall(r'<title>(.*?)</title>', raw, re.S)[:1])
+    print('公克附近：', text[max(0, i - 300):i + 300] if i >= 0 else text[:600])
     raise SystemExit('頁面找不到「黃金存摺」')
 seg = text[start:]
 m = re.search(r'1\s*公克(.{0,200})', seg)
