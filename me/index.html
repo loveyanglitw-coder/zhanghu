@@ -1279,13 +1279,15 @@ function loginView(msg){$('#fab').style.display='none';
   $('#lg-pw').onkeydown=e=>{if(e.key==='Enter')$('#lg-in').click()};}
 async function start(){
   const base='https://www.gstatic.com/firebasejs/10.12.2/';
-  await loadJS(base+'firebase-app-compat.js');await loadJS(base+'firebase-auth-compat.js');await loadJS(base+'firebase-firestore-compat.js');
+  try{await loadJS(base+'firebase-app-compat.js');await loadJS(base+'firebase-auth-compat.js');await loadJS(base+'firebase-firestore-compat.js')}
+  catch(e){$('#app').innerHTML=`<div class="hero"><div class="wrap"><h1>帳務記錄簿</h1><div class="lbl">${navigator.onLine?'程式庫載入失敗，請重新整理':'目前沒有網路，而且這支手機還沒存好離線檔案。請先在有網路的地方打開一次，之後沒網路也能用'}</div><button class="btn" onclick="location.reload()" style="margin-top:12px">重新整理</button></div></div>`;throw e}
   firebase.initializeApp(FB_CFG);FBA=firebase.auth();
   try{await firebase.firestore().enablePersistence({synchronizeTabs:true})}catch(e){console.warn('離線快取未啟用',e&&e.code)}
   try{const FS=firebase.firestore,quick=p=>{p.catch(e=>{console.error(e);toast('有資料沒有同步成功：'+(e&&e.code||''))});return Promise.race([p,new Promise(r=>setTimeout(r,navigator.onLine?4000:300))])};
     for(const m of['set','update','delete']){const o=FS.DocumentReference.prototype[m];FS.DocumentReference.prototype[m]=function(...a){return quick(o.apply(this,a))}}
     const oc=FS.WriteBatch.prototype.commit;FS.WriteBatch.prototype.commit=function(){return quick(oc.apply(this))}}catch(e){}
-  const u=await new Promise(ok=>{const off=FBA.onAuthStateChanged(x=>{off();ok(x)})});
+  const at=setTimeout(()=>status(navigator.onLine?'網路很慢，正在讀取離線資料…':OFFMSG),2500);
+  const u=await new Promise(ok=>{const off=FBA.onAuthStateChanged(x=>{off();ok(x)})});clearTimeout(at);
   FBA.onAuthStateChanged(x=>{if((x&&x.uid)!==(u&&u.uid))location.reload()});
   if(!u){let m='';try{m=sessionStorage.getItem('lgmsg')||'';sessionStorage.removeItem('lgmsg')}catch{}loginView(m);return}
   if(EDITION==='personal'&&OWNERS.length&&!OWNERS.includes(String(u.email||'').toLowerCase())){try{sessionStorage.setItem('lgmsg','這個 Email 不能使用個人版，個人版只限擁有者登入')}catch{}await FBA.signOut();loginView('個人版只限擁有者登入');return}
