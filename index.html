@@ -845,6 +845,7 @@ const lkv=(k,v,c,s)=>`<div class="kv"><span class="k">${k}</span><span class="v 
 const lseg=(items,cur,act)=>`<div class="seg" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([v,l])=>`<button type="button" data-ln="${act}:${v}" aria-pressed="${v===cur}">${l}</button>`).join('')}</div>`;
 const LKC={in:'in',out:'out',mid:'mid',oth:'muted'};
 const LV={id:null,page:null,from:null,open:{}};
+const lnEvDesc=()=>{try{return localStorage.getItem('zh-lnev')==='desc'}catch{return false}};
 function lnDueChip(d){if(lnDone(d))return'<span class="chip done">已結清</span>';
   if(d.plan){const rows=lnSched(d),nx=rows.find(r=>r.st!=='paid');if(!nx)return'';const late=rows.filter(r=>r.st==='late'||(r.st==='part'&&r.date<today())).length,n=daysTo(nx.date);
     return late?`<span class="chip late">${late} 期逾期</span>`:n<=7?`<span class="chip soon">第 ${nx.k} 期${n?n+' 天後':'今天'}到期</span>`:`<span class="chip oth">第 ${nx.k} 期 ${md(nx.date)}</span>`}
@@ -945,8 +946,8 @@ function vLoanDetail(id){const d=lnList().find(x=>x.id===id);if(!d){LV.id=null;r
     </div></section>
   ${done?'':`<div class="btns"><button class="btn primary" data-ln="pay:${esc(d.id)}">記一筆還款</button><button class="btn" data-ln="add:${esc(d.id)}">增加借款</button></div>`}
   ${sch}
-  <div class="h2row"><h2>明細</h2><span class="small">借入 ＋、還款 −</span></div>
-  <div class="list">${ev.map(e=>`<div class="row"><span class="main"><span class="t">${esc(e.note)}</span><span class="st num">${esc(e.date)}${bl?'':'・餘額 '+esc(lm(e.bal,d))}</span></span>
+  <div class="h2row"><h2>明細 <span class="small" style="font-weight:400">借入 ＋、還款 −</span></h2><button data-ln="evsort">${lnEvDesc()?'由新到舊 ⇅':'由舊到新 ⇅'}</button></div>
+  <div class="list">${(lnEvDesc()?ev.slice().reverse():ev).map(e=>`<div class="row"><span class="main"><span class="t">${esc(e.note)}</span><span class="st num">${esc(e.date)}${bl?'':'・餘額 '+esc(lm(e.bal,d))}</span></span>
     <b class="num ${e.t==='pay'?'cok':'cout'}">${e.t==='pay'?'−':'＋'}${esc(lm(e.amt,d).replace('−',''))}</b>
     ${e.t==='base'?'<span style="width:32px"></span>':`<button class="del" data-ln="del${e.t}:${esc(d.id)}:${esc(e.id)}" aria-label="刪除這筆">×</button>`}</div>`).join('')}</div>
   ${d.note||(!d.plan&&d.due)?`<div class="card pad small">${d.due&&!d.plan?'約定還清日：'+esc(d.due)+'<br>':''}${d.note?'備註：'+esc(d.note):''}</div>`:''}
@@ -1112,6 +1113,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ln]');if(!
   else if(a==='lncsv')lnDownload((x==='tx'?'借款交易明細-':'借款總表-')+today()+'.csv',lnCsv(x),'text/csv');
   else if(a==='lncopy'){const t=lnBackup();(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('已複製備份文字，可以貼到記事本或債務小本保存')).catch(()=>{open(`<h3>備份文字<button class="ib" data-act="close" aria-label="關閉">×</button></h3><div class="dbk dbk-sheet"><div class="small">自動複製失敗，請全選下方文字後複製保存。</div><textarea rows="10">${esc(t)}</textarea><button class="btn" data-act="close">關閉</button></div>`)})}
   else if(a==='grp'){LV.open[rest]=!LV.open[rest];render()}
+  else if(a==='evsort'){try{localStorage.setItem('zh-lnev',lnEvDesc()?'asc':'desc')}catch{}render()}
   else if(a==='allopen'){document.querySelectorAll('[data-ln^="grp:"]').forEach(n=>LV.open[n.dataset.ln.slice(4)]=true);render();document.querySelector('.dbk .h2row')?.scrollIntoView({behavior:'smooth',block:'start'})}
   else if(a==='grpgo'){const k=rest.slice(0);LV.open[k]=true;render();const el=document.querySelector(`[data-ln="grp:${CSS&&CSS.escape?CSS.escape(k):k}"]`);el&&el.scrollIntoView({behavior:'smooth',block:'start'})}
   else if(a==='due')lnDueSheet();else if(a==='duego'){close();LV.id=rest;render();scrollTo(0,0)}
