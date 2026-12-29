@@ -497,7 +497,7 @@ async function xlUndo(){const ids=T.filter(t=>String(t.id).startsWith('xl_')).ma
 function vSettings(){
   return `<div class="wrap"><h2>帳本 <button class="btn ghost" data-act="books" style="min-height:40px">管理帳本</button></h2>
   <p class="note">目前帳本：<b>${esc(book()?.name||'')}</b>。下面的帳戶、分類、備份都只屬於這本帳本。</p><p class="note">${LOCAL?'你的帳本只存在這台裝置的瀏覽器裡，別人看不到；換手機或清除瀏覽資料就會不見，請記得用下面的「匯出 Excel」或「複製備份」保存。':'你的帳本存在你自己的帳號（'+esc(ME?.email||'')+'）裡，其他使用這個 App 的人都看不到。'}</p>
-  <h2>帳戶管理 <button class="btn ghost" data-act="newacct" style="min-height:40px">＋ 新增</button></h2>
+  <h2>帳戶管理 <span style="display:flex;gap:8px">${A.length>1?'<button class="btn ghost" data-act="acctorder" style="min-height:40px">調整順序</button>':''}<button class="btn ghost" data-act="newacct" style="min-height:40px">＋ 新增</button></span></h2>
   <div class="card">${A.length?A.slice().sort((a,b)=>(a.order||0)-(b.order||0)).map(a=>`<div class="acct" data-acct="${esc(a.id)}"><span class="dot" style="background:${esc(a.color||COLORS[0])}"></span><div class="nm"><b>${esc(a.name)}${a.archived?'（停用）':''}</b><span>期初 ${esc(fmt(a.opening))}</span></div><div class="bal num">${esc(fmt(bal(a.id)))}</div></div>`).join(''):'<div class="empty">尚無帳戶</div>'}</div>
   <h2>記帳小工具</h2><div class="card" style="padding:14px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="opt-calc" style="width:20px;min-height:20px" ${calcOn()?'checked':''}> 記支出時，點金額開啟小算盤（可以加總、加減乘除）</label><p class="note" style="margin:6px 0 0">這個設定只存在這台裝置。</p></div>
   <h2>收入自動分配 <button class="btn ghost" data-act="split" style="min-height:40px">設定</button></h2><div class="card" style="padding:14px"><p class="note" style="margin:0">${splitDesc(S.split)}</p></div>
@@ -584,6 +584,15 @@ function readTx(){const g=id=>{const e=$('#'+id);return e?e.value:undefined};
   for(const[id,k]of[['f-amt','amount'],['f-acc','account'],['f-to','toAccount'],['f-tob','toBook'],['f-toamt','toAmount'],['f-note','note'],['f-code','code'],['f-sname','sname'],['f-sh','shares'],['f-pr','price']]){const v=g(id);if(v!==undefined)F[k]=v}
   F.date=g('f-date')||F.date;if(F.toBook===bid)F.toBook='';const sc=$('#f-split');if(sc)F.split=sc.checked}
 
+/* 帳戶順序：↑↓ 移動，存在各帳戶的 order */
+function orderForm(){const l=A.slice().sort((a,b)=>(a.order||0)-(b.order||0));
+  open(`<h3>調整帳戶順序<button class="ib" data-act="close" aria-label="關閉">×</button></h3><p class="note" style="margin-top:-6px">按 ↑ ↓ 移動，總覽、記帳選單和報表都會照這個順序。</p>
+  <div class="card">${l.map((a,i)=>`<div class="acct" style="cursor:default"><span class="dot" style="background:${esc(a.color||COLORS[0])}"></span><div class="nm"><b>${esc(a.name)}</b>${a.archived?'<span>停用</span>':''}</div>
+   <button class="ib" data-mv="${esc(a.id)}|-1" ${i===0?'disabled style="opacity:.3"':''} aria-label="${esc(a.name)} 往上">↑</button><button class="ib" data-mv="${esc(a.id)}|1" ${i===l.length-1?'disabled style="opacity:.3"':''} aria-label="${esc(a.name)} 往下">↓</button></div>`).join('')}</div>
+  <div class="acts"><button class="btn" data-act="close">完成</button></div>`)}
+async function moveAcct(id,dir){const l=A.slice().sort((a,b)=>(a.order||0)-(b.order||0)),i=l.findIndex(a=>a.id===id),j=i+dir;if(i<0||j<0||j>=l.length)return;
+  [l[i],l[j]]=[l[j],l[i]];const ch=l.map((a,k)=>[a,k]).filter(([a,k])=>(a.order??-1)!==k);for(const[a,k]of ch)a.order=k;orderForm();
+  try{for(const[a,k]of ch)await C('accounts').doc(a.id).update({order:k})}catch(e){console.error(e);toast('順序沒有存成功，請再試一次')}}
 let G={};
 function acctForm(a){G=a?{...a}:{name:'',bank:'',opening:'',color:COLORS[A.length%COLORS.length],archived:false,stock:false,order:A.length};
   const used=a&&T.some(t=>t.account===a.id||t.toAccount===a.id);
@@ -1192,7 +1201,7 @@ document.addEventListener('click',async e=>{
   const cu=e.target.closest('[data-cur]');if(cu){ls.set('zh-cur',cu.dataset.cur);render();return}
   const pk=e.target.closest('[data-pick]');if(pk){const c=pk.dataset.pick;$('#f-code').value=c;$('#f-sname').value=twName(c);$('#acl').classList.remove('show');F.code=c;F.sname=twName(c);$('#f-sh')?.focus();return}
   if(!e.target.closest('.ac'))$('#acl')?.classList.remove('show');
-  const b=e.target.closest('[data-act],[data-tx],[data-memo],[data-acct],[data-hold],[data-m],[data-rm],[data-hnew],[data-psok],[data-pdok],[data-pdskip],[data-pie],[data-mp],[data-my],[data-mpick],[data-kind],[data-asset],[data-sub],[data-cat],[data-color],[data-delcat],[data-addcat],[data-usebook],[data-editbook],[data-savebook],[data-delbook]');
+  const b=e.target.closest('[data-act],[data-tx],[data-memo],[data-mv],[data-acct],[data-hold],[data-m],[data-rm],[data-hnew],[data-psok],[data-pdok],[data-pdskip],[data-pie],[data-mp],[data-my],[data-mpick],[data-kind],[data-asset],[data-sub],[data-cat],[data-color],[data-delcat],[data-addcat],[data-usebook],[data-editbook],[data-savebook],[data-delbook]');
   if(!b)return;const d=b.dataset;
   if(d.psok){const p=PD.find(x=>x.id===d.psok);if(!p)return;const sh=num($('#ps-'+CSS.escape(p.id))?.value);if(!(sh>=0))return toast('請輸入股數');
     if(sh===0){confirmBox('股數 0 表示沒有參與這次配息，要略過這筆 '+p.code+' 股利嗎？',()=>w(()=>C('pending').doc(p.id).update({status:'skipped',shares:0}),'已略過'),'略過');return}
@@ -1208,6 +1217,7 @@ document.addEventListener('click',async e=>{
   else if(d.m){month=addM(month,+d.m);render()}
   else if(d.rm){rmonth=addM(rmonth,+d.rm);render()}
   else if(d.tx){const t=T.find(x=>x.id===d.tx);if(t)txForm(t)}
+  else if(d.mv){const[id,dir]=d.mv.split('|');moveAcct(id,+dir)}
   else if(d.memo){const m=MEMO.find(x=>x.id===d.memo);if(m)memoForm(m)}
   else if(d.acct){const a=acct(d.acct);if(a)acctForm(a)}
   else if(d.hold){holdSheet(d.hold)}
@@ -1233,6 +1243,7 @@ document.addEventListener('click',async e=>{
     case 'saveacct':saveAcct();break;
     case 'deltx':{const id=F.id,o=T.find(x=>x.id===id),ob=o?.toBook||o?.fromBook;confirmBox(ob?'刪除這筆跨帳本轉帳？「'+(bname(ob)||o.toBookName||o.fromBookName||'其他帳本')+'」那筆也會一起刪除。':'刪除這筆紀錄？',()=>w(async()=>{await C('txns').doc(id).delete();if(ob)await db.collection(ROOT+'books/'+ob+'/txns').doc(id).delete()},'已刪除'));break}
     case 'memonew':memoForm(null);break;
+    case 'acctorder':orderForm();break;
     case 'memosave':saveMemo();break;
     case 'memodel':{const id=MF.id;confirmBox('刪除這則備忘錄？',()=>w(()=>db.collection(ROOT+'memos').doc(id).delete(),'已刪除'));break}
     case 'delacct':{const id=G.id;confirmBox('刪除帳戶「'+G.name+'」？',()=>w(()=>C('accounts').doc(id).delete(),'已刪除'));break}
@@ -1297,7 +1308,7 @@ function useBook(id){if(id===bid)return;unsub.forEach(u=>u());unsub=[];bid=id;ls
   const done=()=>{if(ready.a&&ready.t){clearTimeout(timer);status('')}};
   const err=e=>{clearTimeout(timer);status(connMsg(e));console.error(e)};
   const upd=()=>{if(!isOpen())render();else st.dirty=true};
-  unsub.push(C('accounts').onSnapshot(s=>{if(bid!==id)return;A=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache||!navigator.onLine)ready.a=true;done();upd()},err));
+  unsub.push(C('accounts').onSnapshot(s=>{if(bid!==id)return;A=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(x.order||0)-(y.order||0));if(!s.metadata.fromCache||!navigator.onLine)ready.a=true;done();upd()},err));
   unsub.push(C('txns').onSnapshot(s=>{if(bid!==id)return;T=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache||!navigator.onLine)ready.t=true;done();upd();detectDivs(id)},err));
   unsub.push(C('loans').onSnapshot(s=>{if(bid!==id)return;LN=s.docs.filter(d=>d.id!=='_parties').map(d=>({id:d.id,...d.data()}));const pd=s.docs.find(d=>d.id==='_parties');LPT=Array.isArray(pd?.data().list)?pd.data().list.filter(p=>p&&p.name):[];if(view==='loans')upd()},()=>{}));
   unsub.push(C('pending').onSnapshot(s=>{if(bid!==id)return;PD=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache||!navigator.onLine)ready.p=true;upd();detectDivs(id)},()=>{}));
