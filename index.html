@@ -290,6 +290,11 @@ function status(m){const s=$('#status');s.textContent=m||'';s.style.display=m?'b
 const acct=id=>A.find(a=>a.id===id);
 const aname=id=>acct(id)?.name||'(已刪除帳戶)';
 const book=()=>B.find(b=>b.id===bid);
+let MEMO=[],XB={},XBq={};const bname=id=>B.find(b=>b.id===id)?.name||'';
+/* 其他帳本的帳戶（跨帳本轉帳用） */
+function loadXB(id){if(XB[id])return Promise.resolve(XB[id]);if(XBq[id])return XBq[id];XBq[id]=db.collection(ROOT+'books/'+id+'/accounts').get().then(s=>{XB[id]=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));return XB[id]}).catch(e=>{console.error(e);XBq[id]=null;return[]});return XBq[id]}
+const xacct=(bk,id)=>(XB[bk]||[]).find(a=>a.id===id);const xcur=(bk,id)=>xacct(bk,id)?.cur||'TWD';
+const memos=()=>MEMO.filter(m=>!m.book||m.book===bid).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
 function bal(id){const a=acct(id);let b=+(a?.opening)||0;for(const t of T){const v=+t.amount||0;
   if(t.account===id&&(t.kind==='in'||t.kind==='sell'))b+=v;else if(t.account===id&&(t.kind==='out'||t.kind==='buy'))b-=v;
   else if(t.kind==='xfer'){if(t.account===id)b-=v;if(t.toAccount===id)b+=(t.toAmount!=null&&t.toAmount!==''?+t.toAmount||0:v)}}return b}
@@ -316,13 +321,15 @@ const names=()=>{const m={};for(const t of T)if(t.code&&t.sname)m[t.code]=t.snam
 function txRow(t,rel){
   const k=t.kind,a=acct(t.account);let pl='',cls,sign,title,sub,bg=a?.color||'#5d6d68',ic;
   if(k==='xfer'){cls='xf';sign='';title='轉帳';sub=aname(t.account)+' → '+aname(t.toAccount);bg='#5d6d68';ic='轉';
+    if(t.toBook){title='轉帳到「'+(bname(t.toBook)||t.toBookName||'其他帳本')+'」';sub=aname(t.account)+' → '+(bname(t.toBook)||t.toBookName||'')+'・'+(t.toAcctName||'');cls='out';sign='−'}
+    else if(t.fromBook){title='從「'+(bname(t.fromBook)||t.fromBookName||'其他帳本')+'」轉入';sub=(bname(t.fromBook)||t.fromBookName||'')+'・'+(t.fromAcctName||'')+' → '+aname(t.toAccount);cls='in';sign='+'}
     if(rel){if(rel===t.toAccount){cls='in';sign='+'}else{cls='out';sign='−'}}}
   else if(k==='buy'||k==='sell'){const b=k==='buy';cls=b?'out':'in';sign=b?'−':'+';const as=asOf(t);title=(b?'買進 ':'賣出 ')+(as==='gold'?(t.sname||'黃金'):as==='fx'?(FXN[t.code]||t.sname||t.code):t.code+' '+(t.sname||''));
     sub=aname(t.account)+'・'+fsh(t.shares)+' '+unitOf(as,t.code)+' @ '+fsh(t.price);bg=as==='gold'?'#b8860b':as==='fx'?'#0a8f8f':b?'#1f6feb':'#c28a00';ic=as==='gold'?'金':as==='fx'?'匯':b?'買':'賣';if(!b){const g=rpOf(t.id);if(g!==undefined){const r=Math.round(g);pl=`<span class="pl ${r>0?'up':r<0?'dn':''}">${r>0?'獲利 +':r<0?'虧損 −':'損益 '}${esc(fmt(Math.abs(r)))}</span>`}}}
   else{cls=k==='in'?'in':'out';sign=k==='in'?'+':'−';title=t.cat||'未分類';if(t.code)title+=' '+t.code+' '+(t.sname||'');sub=aname(t.account);ic=(t.cat||'未').slice(0,1)}
   return `<div class="row" data-tx="${esc(t.id)}"><div class="ico" style="background:${esc(bg)}">${esc(ic)}</div>
   <div class="mid"><b>${esc(t.note?title+'・'+t.note:title)}</b><span>${esc(sub)}</span></div>
-  <div class="amt num ${cls}">${sign}${esc((k==='xfer'&&rel&&rel===t.toAccount&&t.toAmount!=null&&t.toAmount!==''?fmtC(t.toAmount,curOf(t.toAccount)):fmtC(t.amount,curOf(t.account))).replace('−',''))}${pl}</div></div>`}
+  <div class="amt num ${cls}">${sign}${esc((k==='xfer'&&((rel&&rel===t.toAccount)||t.fromBook)&&t.toAmount!=null&&t.toAmount!==''?fmtC(t.toAmount,curOf(t.toAccount)):fmtC(t.amount,t.fromBook?curOf(t.toAccount):curOf(t.account))).replace('−',''))}${pl}</div></div>`}
 
 function holdRows(list){return list.map(h=>{const avg=h.shares>0?fsh(Math.round(h.cost/h.shares*(h.asset==='fx'?10000:100))/(h.asset==='fx'?10000:100)):'';
   return `<div class="hold" data-hold="${esc(hkey(h))}"><b>${esc(hname(h))}${h.shares<=0?'（已賣出）':''}</b><b class="r num">${esc((h.asset==='fx'&&h.shares>0)||gMV(h)?fmt(fxMV(h)):fmtC(h.cost,curOf(h.aid)))}</b>
@@ -374,6 +381,31 @@ function recurList(){const td=today(),cur=td.slice(0,7),due=[],soon=[];
       if(dt<=td)due.push({r,m,dt});else if((new Date(dt)-new Date(td))/864e5<=5)soon.push({r,m,dt})}}
   return{due,soon}}
 function localNote(){return `<div class="card" style="padding:10px 14px;border-left:4px solid #d97706"><b>資料只存在這台裝置</b><div class="note" style="margin:4px 0 0">你是用分享網址打開的，帳本存在這支手機（這個瀏覽器）裡。換手機、換瀏覽器或清除瀏覽資料就會不見，請定期到「設定 → 備份」按「匯出 Excel」或「複製備份」保存。想存在雲端，請分享者在分享設定用 Email 邀請你。</div></div>`}
+/* ---------- 備忘錄：存在 ROOT/memos，book 為空＝所有帳本都看得到 ---------- */
+const mdate=d=>d?d.slice(5).replace('-','/'):'';
+const mfirst=m=>String(m.body||'').split('\n').map(x=>x.trim()).filter(Boolean).join('・');
+function memoRow(m){return `<div class="row" data-memo="${esc(m.id)}"><div class="ico" style="background:#a86b14">${m.pin?'📌':'記'}</div><div class="mid"><b>${esc(m.title||mfirst(m).slice(0,20)||'（無標題）')}</b><span>${esc(m.title?mfirst(m):'')}</span></div><div class="amt" style="font-size:12px;color:var(--mute);text-align:right;font-weight:400">${esc(mdate(m.date))}${m.book?'<br>只這本':''}</div></div>`}
+function memoCard(){const l=memos(),pin=l.filter(m=>m.pin);
+  if(!pin.length)return `<div class="card" style="padding:4px 14px;margin-bottom:6px"><a href="#memo" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;color:var(--ink);text-decoration:none"><span>📝 備忘錄</span><span class="note" style="margin:0">${l.length?l.length+' 則 ›':'記點事情 ›'}</span></a></div>`;
+  return `<h2>備忘錄 <a href="#memo" style="font-size:14px;color:var(--g2)">全部 ${l.length} 則</a></h2><div class="card">${pin.map(memoRow).join('')}</div>`}
+function memoList(){const q=String(st.mq||'').trim().toLowerCase();let l=memos();if(q)l=l.filter(m=>(String(m.title||'')+'\n'+String(m.body||'')).toLowerCase().includes(q));
+  if(!l.length)return `<div class="card"><div class="empty">${q?'找不到符合的備忘錄':'還沒有備忘錄。按右下角 ＋ 記一則。'}</div></div>`;
+  const pin=q?[]:l.filter(m=>m.pin),rest=q?l:l.filter(m=>!m.pin),g={};for(const m of rest)(g[(m.date||'').slice(0,7)]??=[]).push(m);
+  return (pin.length?`<div class="day"><span>釘選</span></div><div class="card">${pin.map(memoRow).join('')}</div>`:'')+Object.keys(g).sort().reverse().map(k=>`<div class="day"><span>${k?esc(k.slice(0,4)+' 年 '+(+k.slice(5))+' 月'):'沒有日期'}</span></div><div class="card">${g[k].map(memoRow).join('')}</div>`).join('')}
+function vMemo(){return `<div class="wrap"><h2><a href="#home" style="color:var(--g2);text-decoration:none;font-size:15px">‹ 總覽</a></h2><h2>備忘錄 <button class="btn ghost" data-act="memonew" style="min-height:40px">＋ 新增</button></h2>
+  <input id="memo-q" type="search" placeholder="搜尋標題或內容" value="${esc(st.mq||'')}" style="width:100%;margin-bottom:6px" aria-label="搜尋備忘錄"><div id="memo-list">${memoList()}</div>
+  <p class="note">備忘錄預設所有帳本都看得到；設成「只有這本帳本」的，只會在那本帳本出現。</p></div>`}
+let MF={};
+function memoForm(m){MF=m?{...m}:{title:'',body:'',date:today(),pin:false,book:''};
+  open(`<h3>${m?'編輯備忘錄':'新增備忘錄'}<button class="ib" data-act="close" aria-label="關閉">×</button></h3>
+  <label class="f" for="mf-t">標題</label><input id="mf-t" value="${esc(MF.title)}" placeholder="例如：定存資料" maxlength="60">
+  <label class="f" for="mf-b">內容</label><textarea id="mf-b" rows="7" maxlength="5000" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:var(--card);color:var(--ink)">${esc(MF.body)}</textarea>
+  <div class="two"><div><label class="f" for="mf-d">日期</label><input id="mf-d" type="date" value="${esc(MF.date||today())}"></div><div><label class="f" for="mf-s">放在哪裡</label><select id="mf-s"><option value="">所有帳本都看得到</option><option value="this" ${MF.book?'selected':''}>只有這本帳本${MF.book&&MF.book!==bid?'（'+esc(bname(MF.book))+'）':''}</option></select></div></div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:12px;min-height:44px"><input id="mf-p" type="checkbox" ${MF.pin?'checked':''} style="width:20px;height:20px"> 釘選（顯示在總覽）</label>
+  <div class="acts">${m?'<button class="btn warn" data-act="memodel">刪除</button>':''}<button class="btn" data-act="memosave">儲存</button></div>`)}
+async function saveMemo(){const title=$('#mf-t').value.trim().slice(0,60),body=$('#mf-b').value.replace(/\s+$/,'').slice(0,5000);if(!title&&!body.trim())return toast('請輸入標題或內容');
+  const sc=$('#mf-s').value,d={title,body,date:$('#mf-d').value||today(),pin:!!$('#mf-p').checked,book:sc==='this'?(MF.book||bid):'',at:MF.at||Date.now()};
+  const ref=MF.id?db.collection(ROOT+'memos').doc(MF.id):db.collection(ROOT+'memos').doc();close();await w(()=>ref.set(d),MF.id?'已更新':'已記下')}
 function recurCards(){const {due,soon}=recurList();if(!due.length&&!soon.length)return'';const k=x=>esc(x.r.id+'|'+x.m);
   return `<h2>定期收支 <small>每月提醒</small></h2>${due.map(x=>`<div class="divc"><div class="t"><b>${esc(x.r.name)} ${x.r.kind==='out'?'該付款了':'該入帳了'}</b><span class="num">${esc(x.dt.slice(5).replace('-','/'))}</span></div>
    <div class="calc">${esc(x.r.cat)}・${x.r.kind==='out'?'從 '+esc(aname(x.r.acct))+' 支出・確認付了再按記帳':'入 '+esc(aname(x.r.acct))+'・確認錢已經進來再按入帳'}，金額不同可以直接改</div>
@@ -401,7 +433,7 @@ function vHome(){
    ${H.length?`<div class="split">現金 <b class="num">${esc(cv(cash))}</b>　投資${H.some(h=>h.asset==='fx'||gMV(h))?'（外幣、黃金以市值）':'成本'} <b class="num">${esc(cv(stk))}</b></div>`:''}
    <div class="trio"><div>本月收入<b class="num">${esc(cv(i))}</b></div><div>本月支出<b class="num">${esc(cv(o))}</b></div><div>本月結餘<b class="num">${esc(cv(i-o))}</b></div></div>
   </div></section>
-  <div class="wrap">${LOCAL?localNote():''}${divCards()}${recurCards()}<h2>帳戶 <button class="btn ghost" data-act="newacct" style="min-height:40px">＋ 新增帳戶</button></h2>
+  <div class="wrap">${LOCAL?localNote():''}${divCards()}${recurCards()}${memoCard()}<h2>帳戶 <button class="btn ghost" data-act="newacct" style="min-height:40px">＋ 新增帳戶</button></h2>
   <div class="card">${live().length?live().map(a=>{const sc=stockCost(a.id);return `<div class="acct" data-acct="${esc(a.id)}"><span class="dot" style="background:${esc(a.color||COLORS[0])}"></span>
    <div class="nm"><b>${esc(a.name)}</b><span>${esc([a.bank||'',(a.cur||'TWD')!=='TWD'?CURS[a.cur].n+'帳戶':''].filter(Boolean).join('・'))}</span></div><div class="bal num ${bal(a.id)<0?'out':''}">${esc(fmtC(bal(a.id),a.cur))}${(a.cur||'TWD')!=='TWD'?`<small>≈ ${esc(fmt(balTW(a.id)))}</small>`:''}${sc?`<small>投資成本 ${esc(fmt(sc))}</small>`:''}</div></div>`}).join('')
    :`<div class="empty">這本帳本還沒有帳戶。先新增銀行帳戶，填入目前的餘額當作期初餘額。<br><br><button class="btn" data-act="newacct">新增第一個帳戶</button></div>`}</div>
@@ -474,9 +506,9 @@ function vSettings(){
 
 function render(){
   if(!bid)return;
-  const v={home:vHome,list:vList,report:vReport,loans:vLoans,settings:vSettings}[view]||vHome;
+  const v={home:vHome,list:vList,report:vReport,loans:vLoans,settings:vSettings,memo:vMemo}[view]||vHome;
   $('#app').innerHTML=v();if(view==='loans')lnAfter();
-  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===(view==='memo'?'home':view)));
   $('#fab').style.display=db&&!(view==='loans'&&LV.page)?'':'none';
 }
 
@@ -500,7 +532,7 @@ let F={};
 function txForm(t,preset){
   if(!live().length&&!t){toast('請先新增帳戶');return acctForm()}
   const firstStock=live().find(a=>a.stock)?.id;
-  if(t){F={...t};F.asset=asOf(t);if(t.kind==='buy'||t.kind==='sell'){F.kind='stock';F.sub=t.kind}else if(t.kind==='in'&&t.code){F.kind='stock';F.sub='div'}F.manual=true}
+  if(t){F={...t};F.asset=asOf(t);if(t.toBook&&!XB[t.toBook])loadXB(t.toBook).then(()=>{if(F.id===t.id&&isOpen())drawTx()});if(t.kind==='buy'||t.kind==='sell'){F.kind='stock';F.sub=t.kind}else if(t.kind==='in'&&t.code){F.kind='stock';F.sub='div'}F.manual=true}
   else{const la=st.lastAcct&&acct(st.lastAcct)&&!acct(st.lastAcct).archived?st.lastAcct:live()[0].id;
     F={kind:'out',sub:'buy',asset:'stock',amount:'',account:la,toAccount:'',cat:'',date:today(),note:'',code:'',sname:'',shares:'',price:'',manual:false,...preset};
     if(F.kind==='stock'&&!preset?.account&&firstStock)F.account=firstStock}
@@ -508,8 +540,15 @@ function txForm(t,preset){
 function drawTx(){
   const k=F.kind,cats=k==='in'?S.inCats:S.outCats,opt=sel=>A.filter(a=>!a.archived||a.id===sel).map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.name)}</option>`).join('');
   let body;
-  if(k==='xfer'){const c1=curOf(F.account),c2=F.toAccount?curOf(F.toAccount):c1,x=c1!==c2;body=`<label class="f" for="f-amt">${x?'轉出金額（'+CURS[c1].n+'）':'金額'+(c1!=='TWD'?'（'+CURS[c1].n+'）':'')}</label><input id="f-amt" class="amtin num" inputmode="decimal" placeholder="0" value="${esc(F.amount)}">
-   <div class="two"><div><label class="f" for="f-acc">從</label><select id="f-acc">${opt(F.account)}</select></div><div><label class="f" for="f-to">到</label><select id="f-to"><option value="">選擇帳戶</option>${opt(F.toAccount)}</select></div></div>
+  if(k==='xfer'&&F.fromBook){const fb=bname(F.fromBook)||F.fromBookName||'其他帳本',x=F.toAmount!=null&&F.toAmount!=='';body=`<p class="note" style="margin-top:0">這筆是從「${esc(fb)}」的 ${esc(F.fromAcctName||'')} 轉入 ${esc(aname(F.toAccount))}。這裡可以改金額、日期、備註，「${esc(fb)}」那筆會一起改；要換帳戶請到「${esc(fb)}」修改。</p>
+   <label class="f" for="f-amt">${x?'轉出金額（對方帳戶幣別）':'金額'}</label><input id="f-amt" class="amtin num" inputmode="decimal" placeholder="0" value="${esc(F.amount)}">
+   ${x?`<label class="f" for="f-toamt">轉入金額（${CURS[curOf(F.toAccount)].n}）</label><input id="f-toamt" class="num" inputmode="decimal" placeholder="0" value="${esc(F.toAmount)}">`:''}`}
+  else if(k==='xfer'){const tb=F.toBook&&F.toBook!==bid?F.toBook:'',xl=tb?XB[tb]:null;const c1=curOf(F.account),c2=F.toAccount?(tb?xcur(tb,F.toAccount):curOf(F.toAccount)):c1,x=c1!==c2;
+   const bsel=B.length>1?`<label class="f" for="f-tob">轉入帳本</label><select id="f-tob"><option value="">這本帳本（${esc(book()?.name||'')}）</option>${B.filter(b=>b.id!==bid).sort((a,b)=>(a.order||0)-(b.order||0)).map(b=>`<option value="${esc(b.id)}" ${b.id===tb?'selected':''}>${esc(b.name)}</option>`).join('')}</select>`:'';
+   const tsel=tb?(xl?`<select id="f-to"><option value="">選擇「${esc(bname(tb))}」的帳戶</option>${xl.filter(a=>!a.archived||a.id===F.toAccount).map(a=>`<option value="${esc(a.id)}" ${a.id===F.toAccount?'selected':''}>${esc(a.name)}</option>`).join('')}</select>`:'<select id="f-to" disabled><option>讀取帳戶中…</option></select>'):`<select id="f-to"><option value="">選擇帳戶</option>${opt(F.toAccount)}</select>`;
+   body=`<label class="f" for="f-amt">${x?'轉出金額（'+CURS[c1].n+'）':'金額'+(c1!=='TWD'?'（'+CURS[c1].n+'）':'')}</label><input id="f-amt" class="amtin num" inputmode="decimal" placeholder="0" value="${esc(F.amount)}">
+   ${tb?`<label class="f" for="f-acc">從</label><select id="f-acc">${opt(F.account)}</select>${bsel}<label class="f" for="f-to">到</label>${tsel}<p class="note">跨帳本轉帳會在兩本帳本各記一筆：這裡記轉出，「${esc(bname(tb))}」記轉入。之後修改或刪除其中一筆，另一筆會一起改。</p>`
+     :`<div class="two"><div><label class="f" for="f-acc">從</label><select id="f-acc">${opt(F.account)}</select></div><div><label class="f" for="f-to">到</label>${tsel}</div></div>${bsel}`}
    ${x?`<label class="f" for="f-toamt">轉入金額（${CURS[c2].n}）</label><input id="f-toamt" class="num" inputmode="decimal" placeholder="0" value="${esc(F.toAmount??'')}"><p class="note">不同幣別的帳戶互轉，請填實際入帳的金額（換匯後）</p>`:''}`}
   else if(k==='stock'){const s=F.sub,as=F.asset||'stock',M=AS[as],nm=names();const held=holdings(F.id).filter(h=>h.aid===F.account&&h.asset===as&&(h.shares>0||s==='div'));
    const unit=as==='fx'?(FXN[F.code]||F.code||''):M.u;
@@ -540,8 +579,8 @@ function drawTx(){
   <div class="two dn"><div><label class="f" for="f-date">日期</label><input id="f-date" type="date" value="${esc(F.date)}"></div><div><label class="f" for="f-note">備註</label><input id="f-note" value="${esc(F.note)}" placeholder="選填"></div></div>
   <div class="acts">${F.id?'<button class="btn warn" data-act="deltx">刪除</button>':''}<button class="btn" data-act="savetx">儲存</button></div>`)}
 function readTx(){const g=id=>{const e=$('#'+id);return e?e.value:undefined};
-  for(const[id,k]of[['f-amt','amount'],['f-acc','account'],['f-to','toAccount'],['f-toamt','toAmount'],['f-note','note'],['f-code','code'],['f-sname','sname'],['f-sh','shares'],['f-pr','price']]){const v=g(id);if(v!==undefined)F[k]=v}
-  F.date=g('f-date')||F.date;const sc=$('#f-split');if(sc)F.split=sc.checked}
+  for(const[id,k]of[['f-amt','amount'],['f-acc','account'],['f-to','toAccount'],['f-tob','toBook'],['f-toamt','toAmount'],['f-note','note'],['f-code','code'],['f-sname','sname'],['f-sh','shares'],['f-pr','price']]){const v=g(id);if(v!==undefined)F[k]=v}
+  F.date=g('f-date')||F.date;if(F.toBook===bid)F.toBook='';const sc=$('#f-split');if(sc)F.split=sc.checked}
 
 let G={};
 function acctForm(a){G=a?{...a}:{name:'',bank:'',opening:'',color:COLORS[A.length%COLORS.length],archived:false,stock:false,order:A.length};
@@ -590,6 +629,15 @@ async function saveTx(){readTx();const amt=num(F.amount);
     await w(async()=>{for(const [i,o] of parts.entries())await C('txns').doc().set({...base,at:base.at+i,account:o.a,amount:o.v,note:(nt?nt+'・':'')+F.cat+'分配（共 '+fmt(amt)+'）'})},'已分配記下 '+parts.length+' 筆');return}
   if(!F.account)return toast('請選擇帳戶');
   const d={amount:amt,account:F.account,date:F.date||today(),note:(F.note||'').trim().slice(0,100),at:F.at||Date.now()};
+  if(F.kind==='xfer'&&F.fromBook){const o=T.find(x=>x.id===F.id);if(!o)return toast('找不到這筆紀錄');const m={...o};delete m.id;m.amount=amt;m.date=d.date;m.note=d.note;
+    if(o.toAmount!=null&&o.toAmount!==''){const ta=num(F.toAmount);if(!(ta>0))return toast('請輸入轉入金額');m.toAmount=ta}
+    const src={kind:'xfer',account:o.account,toAccount:o.toAccount,amount:m.amount,date:m.date,note:m.note,at:o.at||Date.now(),toBook:bid,toBookName:book()?.name||'',toAcctName:aname(o.toAccount)};if(m.toAmount!=null)src.toAmount=m.toAmount;
+    close();await w(async()=>{await C('txns').doc(F.id).set(m);await db.collection(ROOT+'books/'+o.fromBook+'/txns').doc(F.id).set(src)},'已更新（兩本帳本都改了）');return}
+  if(F.kind==='xfer'&&F.toBook&&F.toBook!==bid){const tb=F.toBook,xa=xacct(tb,F.toAccount);if(!F.toAccount||!xa)return toast('請選擇轉入帳戶');
+    d.kind='xfer';d.toAccount=F.toAccount;d.toBook=tb;d.toBookName=bname(tb);d.toAcctName=xa.name||'';if(curOf(F.account)!==(xa.cur||'TWD')){const ta=num(F.toAmount);if(!(ta>0))return toast('請輸入轉入金額');d.toAmount=ta}
+    const ref=F.id?C('txns').doc(F.id):C('txns').doc(),id=ref.id,old=F.id?T.find(x=>x.id===F.id):null;
+    const m={kind:'xfer',account:F.account,toAccount:F.toAccount,amount:amt,date:d.date,note:d.note,at:d.at,fromBook:bid,fromBookName:book()?.name||'',fromAcctName:aname(F.account)};if(d.toAmount!=null)m.toAmount=d.toAmount;
+    st.lastAcct=F.account;close();await w(async()=>{await ref.set(d);if(old?.toBook&&old.toBook!==tb)await db.collection(ROOT+'books/'+old.toBook+'/txns').doc(id).delete();await db.collection(ROOT+'books/'+tb+'/txns').doc(id).set(m)},F.id?'已更新（兩本帳本都改了）':'已轉帳到「'+bname(tb)+'」');return}
   if(F.kind==='xfer'){if(!F.toAccount)return toast('請選擇轉入帳戶');if(F.toAccount===F.account)return toast('轉出和轉入不能是同一個帳戶');d.kind='xfer';d.toAccount=F.toAccount;if(curOf(F.account)!==curOf(F.toAccount)){const ta=num(F.toAmount);if(!(ta>0))return toast('請輸入轉入金額');d.toAmount=ta}}
   else if(F.kind==='stock'){const as=F.asset||'stock';let code=as==='gold'?(String(F.code||'').trim()||'GOLD'):String(F.code||'').trim().toUpperCase().slice(0,12);
     if(as==='stock'&&code&&!TW[code]&&!names()[code]){const hit=Object.entries({...TW,...names()}).find(([c,n])=>n===String(F.code).trim());if(hit){code=hit[0];F.sname=hit[1]}}if(!code)return toast(as==='fx'?'請輸入幣別':'請輸入股票代號');
@@ -598,8 +646,8 @@ async function saveTx(){readTx();const amt=num(F.amount);
     else{const sh=num(F.shares),pr=num(F.price);const M=AS[as];if(!(sh>0))return toast('請輸入'+M.q);if(!(pr>=0))return toast('請輸入'+M.p);d.shares=sh;d.price=pr;d.kind=F.sub;
       if(F.sub==='sell'){const h=holdings(F.id).find(h=>h.aid===F.account&&h.asset===as&&h.code===code);if(!h||h.shares+1e-9<sh)return toast('庫存只有 '+fsh(h?.shares||0)+' '+unitOf(as,code)+'，不能賣超過')}}}
   else{d.kind=F.kind;d.cat=F.cat||'其他'}
-  const ref=F.id?C('txns').doc(F.id):C('txns').doc();
-  st.lastAcct=F.account;close();await w(()=>ref.set(d),F.id?'已更新':'已記下')}
+  const ref=F.id?C('txns').doc(F.id):C('txns').doc();const old=F.id?T.find(x=>x.id===F.id):null;
+  st.lastAcct=F.account;close();await w(async()=>{await ref.set(d);if(old?.toBook)await db.collection(ROOT+'books/'+old.toBook+'/txns').doc(ref.id).delete()},F.id?'已更新':'已記下')}
 async function saveAcct(){G.name=$('#g-name').value.trim();G.bank=$('#g-bank').value.trim();const op=$('#g-open').value.trim()===''?0:num($('#g-open').value);
   if(!G.name)return toast('請輸入帳戶名稱');if(isNaN(op))return toast('期初餘額格式不對');
   const d={name:G.name.slice(0,40),bank:G.bank.slice(0,60),opening:op,color:G.color,stock:!!$('#g-stock')?.checked,archived:!!$('#g-arch')?.checked,order:+G.order||0,cur:($('#g-cur')?.value)||G.cur||'TWD'};
@@ -738,6 +786,7 @@ async function fullExport(){status('準備備份檔…');try{const fs=firebase.f
   const bs=await fs.collection(ROOT+'books').get();
   for(const d of bs.docs){const base=ROOT+'books/'+d.id;const [a,t,st,pd,ln]=await Promise.all([fs.collection(base+'/accounts').get(),fs.collection(base+'/txns').get(),fs.doc(base+'/settings/main').get(),fs.collection(base+'/pending').get(),fs.collection(base+'/loans').get()]);
     out.books.push({id:d.id,...d.data(),accounts:a.docs.map(x=>({id:x.id,...x.data()})),txns:t.docs.map(x=>({id:x.id,...x.data()})),settings:st.exists?st.data():null,pending:pd.docs.map(x=>({id:x.id,...x.data()})),loans:ln.docs.map(x=>({id:x.id,...x.data()}))})}
+  try{const ms=await fs.collection(ROOT+'memos').get();out.memos=ms.docs.map(x=>({id:x.id,...x.data()}))}catch(e){console.error(e)}
   const n=out.books.reduce((k,b)=>k+b.txns.length,0),name='帳務記錄簿-備份-'+today()+'.json';
   const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),f=new File([blob],name,{type:'application/json'});
   status('');
@@ -751,6 +800,7 @@ async function fullImport(j){const ok=/^[A-Za-z0-9_\-.~:@+]{1,100}$/,fs=firebase
     put(base,{name:String(b.name||'帳本'),order:+b.order||0});
     for(const c of ['accounts','txns','pending','loans'])for(const x of (b[c]||[])){if(!x||!ok.test(String(x.id))||x.id==='.'||x.id==='..')continue;const{id,...d}=x;put(base+'/'+c+'/'+id,d)}
     if(b.settings)put(base+'/settings/main',b.settings)}
+  for(const x of (Array.isArray(j.memos)?j.memos:[])){if(!x||!ok.test(String(x.id))||x.id==='.'||x.id==='..')continue;const{id,...d}=x;put(ROOT+'memos/'+id,d)}
   let done=0;try{for(let i=0;i<ops.length;i+=400){const bt=fs.batch();ops.slice(i,i+400).forEach(([p,d])=>bt.set(fs.doc(p),d));await bt.commit();done=Math.min(i+400,ops.length);status('匯入中… '+done+' / '+ops.length)}
     status('');toast('匯入完成：'+j.books.length+' 本帳本')}
   catch(e){console.error(e);status('');toast('匯入中斷（已完成 '+done+' 筆），請再匯入一次')}}
@@ -1136,7 +1186,7 @@ document.addEventListener('click',async e=>{
   const cu=e.target.closest('[data-cur]');if(cu){ls.set('zh-cur',cu.dataset.cur);render();return}
   const pk=e.target.closest('[data-pick]');if(pk){const c=pk.dataset.pick;$('#f-code').value=c;$('#f-sname').value=twName(c);$('#acl').classList.remove('show');F.code=c;F.sname=twName(c);$('#f-sh')?.focus();return}
   if(!e.target.closest('.ac'))$('#acl')?.classList.remove('show');
-  const b=e.target.closest('[data-act],[data-tx],[data-acct],[data-hold],[data-m],[data-rm],[data-hnew],[data-psok],[data-pdok],[data-pdskip],[data-pie],[data-mp],[data-my],[data-mpick],[data-kind],[data-asset],[data-sub],[data-cat],[data-color],[data-delcat],[data-addcat],[data-usebook],[data-editbook],[data-savebook],[data-delbook]');
+  const b=e.target.closest('[data-act],[data-tx],[data-memo],[data-acct],[data-hold],[data-m],[data-rm],[data-hnew],[data-psok],[data-pdok],[data-pdskip],[data-pie],[data-mp],[data-my],[data-mpick],[data-kind],[data-asset],[data-sub],[data-cat],[data-color],[data-delcat],[data-addcat],[data-usebook],[data-editbook],[data-savebook],[data-delbook]');
   if(!b)return;const d=b.dataset;
   if(d.psok){const p=PD.find(x=>x.id===d.psok);if(!p)return;const sh=num($('#ps-'+CSS.escape(p.id))?.value);if(!(sh>=0))return toast('請輸入股數');
     if(sh===0){confirmBox('股數 0 表示沒有參與這次配息，要略過這筆 '+p.code+' 股利嗎？',()=>w(()=>C('pending').doc(p.id).update({status:'skipped',shares:0}),'已略過'),'略過');return}
@@ -1152,6 +1202,7 @@ document.addEventListener('click',async e=>{
   else if(d.m){month=addM(month,+d.m);render()}
   else if(d.rm){rmonth=addM(rmonth,+d.rm);render()}
   else if(d.tx){const t=T.find(x=>x.id===d.tx);if(t)txForm(t)}
+  else if(d.memo){const m=MEMO.find(x=>x.id===d.memo);if(m)memoForm(m)}
   else if(d.acct){const a=acct(d.acct);if(a)acctForm(a)}
   else if(d.hold){holdSheet(d.hold)}
   else if(d.hnew){const[aid,asset,code]=st.hk.split('|');const h=holdings().find(x=>hkey(x)===st.hk);const sub=d.hnew;
@@ -1174,7 +1225,10 @@ document.addEventListener('click',async e=>{
     case 'newacct':acctForm();break;
     case 'savetx':saveTx();break;
     case 'saveacct':saveAcct();break;
-    case 'deltx':{const id=F.id;confirmBox('刪除這筆紀錄？',()=>w(()=>C('txns').doc(id).delete(),'已刪除'));break}
+    case 'deltx':{const id=F.id,o=T.find(x=>x.id===id),ob=o?.toBook||o?.fromBook;confirmBox(ob?'刪除這筆跨帳本轉帳？「'+(bname(ob)||o.toBookName||o.fromBookName||'其他帳本')+'」那筆也會一起刪除。':'刪除這筆紀錄？',()=>w(async()=>{await C('txns').doc(id).delete();if(ob)await db.collection(ROOT+'books/'+ob+'/txns').doc(id).delete()},'已刪除'));break}
+    case 'memonew':memoForm(null);break;
+    case 'memosave':saveMemo();break;
+    case 'memodel':{const id=MF.id;confirmBox('刪除這則備忘錄？',()=>w(()=>db.collection(ROOT+'memos').doc(id).delete(),'已刪除'));break}
     case 'delacct':{const id=G.id;confirmBox('刪除帳戶「'+G.name+'」？',()=>w(()=>C('accounts').doc(id).delete(),'已刪除'));break}
     case 'ok':{const f=st.ok;close();if(f)await f();break}
     case 'export':doExport();break;
@@ -1211,7 +1265,7 @@ function fxAuto(id){let o=(F.fxo||['f-pr','f-sh']).filter(x=>x!==id);o.unshift(i
   if(t==='f-amt')r=String(Math.round(sh*pr));else if(t==='f-pr')r=String(Math.round(am/sh*10000)/10000);else r=String(Math.round(am/pr*100)/100);
   const el=$('#'+t);if(el){el.value=r;el.classList.add('autod');setTimeout(()=>el.classList.remove('autod'),700)}
   F.manual=true;if(hint)hint.textContent='已由'+FXF[a]+'＋'+FXF[b]+'自動算出'+FXF[t]}
-document.addEventListener('input',e=>{const id=e.target.id;if(e.target.dataset.spf!==undefined||e.target.dataset.spr!==undefined)return spDemo();if(id==='f-amt'&&$('#spv'))$('#spv').innerHTML=splitPrev();
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='memo-q'){st.mq=e.target.value;const l=$('#memo-list');if(l)l.innerHTML=memoList();return}if(e.target.dataset.spf!==undefined||e.target.dataset.spr!==undefined)return spDemo();if(id==='f-amt'&&$('#spv'))$('#spv').innerHTML=splitPrev();
   if(e.target.dataset.psh){const p=PD.find(x=>x.id===e.target.dataset.psh);const sh=num(e.target.value);const el=document.getElementById('pe-'+p?.id);if(p&&el)el.textContent=sh>=0?'預估入帳 '+fmt(divCalc(sh,p.perShare,p.fee).amount):''}
   if(id==='f-amt')F.manual=true;
   if(F.kind==='stock'&&F.asset==='fx'&&F.sub!=='div'&&(id==='f-sh'||id==='f-pr'||id==='f-amt')){fxAuto(id);return}
@@ -1222,12 +1276,13 @@ document.addEventListener('input',e=>{const id=e.target.id;if(e.target.dataset.s
 document.addEventListener('change',e=>{const id=e.target.id;if(id==='rc-kind'){const sv=$('[data-act="rcsave"]')?.dataset.key||'';const o=(S.recur||[]).find(x=>x.id===sv)||{};recurForm(sv,{...o,name:$('#rc-name').value,kind:e.target.value,cat:'',amt:$('#rc-amt').value,day:$('#rc-day').value,acct:$('#rc-acct')?.value});return}if(id==='f-split'){readTx();drawTx();return}if(id==='opt-calc'){ls.set('calc',e.target.checked?'on':'off');toast(e.target.checked?'已開啟小算盤':'已關閉小算盤');return}if(id==='sp-cat'||id==='sp-odd')return spDemo();if(id==='rn-old')return rnCnt();
   if(id==='filt'){filt=e.target.value;render()}
   else if(id==='f-acc'&&e.target.dataset.reacc&&F.sub!=='buy'){readTx();if(F.asset!=='gold'){F.code='';F.sname=''}drawTx()}
+  else if(id==='f-tob'){readTx();F.toAccount='';F.toAmount='';const tb=F.toBook;drawTx();if(tb)loadXB(tb).then(()=>{if(F.kind==='xfer'&&F.toBook===tb&&isOpen())drawTx()})}
   else if((id==='f-acc'||id==='f-to')&&F.kind!=='stock'){readTx();drawTx()}
   else if(id==='f-code'&&F.kind==='stock'&&F.asset==='fx'&&F.sub==='buy'){readTx();F.sname=FXN[F.code]||'';drawTx()}
   else if(id==='f-code'&&F.kind==='stock'&&F.sub!=='buy'){readTx();const h=holdings(F.id).find(h=>h.aid===F.account&&h.asset===(F.asset||'stock')&&h.code===F.code);F.sname=h?.name||'';drawTx()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#calc.open')){calcClose();return}if($('#acl.show')){$('#acl').classList.remove('show');return}close()}if(e.key==='Enter'&&e.target.id?.startsWith('nc-')){document.querySelector(`[data-addcat="${e.target.id.slice(3)}"]`)?.click()}});
-$('#fab').addEventListener('click',()=>view==='loans'?lnEdit(null):txForm());
-function route(){const h=location.hash.slice(1);view=['home','list','report','loans','settings'].includes(h)?h:'home';if(view!=='loans'&&typeof LV!=='undefined'){LV.page=null;LV.id=null};render();try{window.scrollTo(0,0)}catch{}}
+$('#fab').addEventListener('click',()=>view==='loans'?lnEdit(null):view==='memo'?memoForm(null):txForm());
+function route(){const h=location.hash.slice(1);view=['home','list','report','loans','settings','memo'].includes(h)?h:'home';if(view!=='loans'&&typeof LV!=='undefined'){LV.page=null;LV.id=null};render();try{window.scrollTo(0,0)}catch{}}
 window.addEventListener('hashchange',route);
 
 /* ---------- data ---------- */
@@ -1294,8 +1349,9 @@ async function start(){
   if(!u){let m='';try{m=sessionStorage.getItem('lgmsg')||'';sessionStorage.removeItem('lgmsg')}catch{}loginView(m);return}
   if(EDITION==='personal'&&OWNERS.length&&!OWNERS.includes(String(u.email||'').toLowerCase())){try{sessionStorage.setItem('lgmsg','這個 Email 不能使用個人版，個人版只限擁有者登入')}catch{}await FBA.signOut();loginView('個人版只限擁有者登入');return}
   ME=u;db=firebase.firestore();ROOT=(EDITION==='personal'?'ledgerMe/':'ledger/')+u.uid+'/';$('#fab').style.display='';
+  db.collection(ROOT+'memos').onSnapshot(s=>{MEMO=s.docs.map(d=>({id:d.id,...d.data()}));if(!bid)return;if(!isOpen())render();else st.dirty=true},e=>{console.error(e);if(e&&e.code==='permission-denied')toast('備忘錄讀取被拒：Firestore 規則需要允許 memos')});
   const bt=setTimeout(()=>{if(!booksLoaded)status('暫時連不到資料，請稍後再試')},10000);
-  db.collection(ROOT+'books').onSnapshot(async s=>{B=s.docs.map(d=>({id:d.id,...d.data()}));
+  db.collection(ROOT+'books').onSnapshot(async s=>{B=s.docs.map(d=>({id:d.id,...d.data()}));XB={};XBq={};
     if(s.metadata.fromCache&&!B.length)return;
     if(!booksLoaded){booksLoaded=true;clearTimeout(bt);status('');
       if(!B.length&&!s.metadata.fromCache){await w(()=>db.collection(ROOT+'books').doc('main').set({name:'我的帳本',order:0}));return}}
