@@ -19,6 +19,24 @@ def yahoo(c):
     return float(m['regularMarketPrice']), d
 
 
+def cross(c):
+    # 用 美元兌台幣 ÷ 美元兌該幣 交叉驗算
+    for f in (stooq, yahoo):
+        try:
+            if f is stooq:
+                u = list(csv.DictReader(io.StringIO(get('https://stooq.com/q/l/?s=usdtwd&f=sd2t2c&h&e=csv'))))[0]['Close']
+                x = list(csv.DictReader(io.StringIO(get(f'https://stooq.com/q/l/?s=usd{c.lower()}&f=sd2t2c&h&e=csv'))))[0]['Close']
+            else:
+                u = json.loads(get('https://query1.finance.yahoo.com/v8/finance/chart/TWD%3DX?range=1d&interval=1d'))['chart']['result'][0]['meta']['regularMarketPrice']
+                x = json.loads(get(f'https://query1.finance.yahoo.com/v8/finance/chart/{c}%3DX?range=1d&interval=1d'))['chart']['result'][0]['meta']['regularMarketPrice']
+            u, x = float(u), float(x)
+            print(f'交叉驗算 {f.__name__}: USD/TWD {u} ÷ USD/{c} {x} = {u / x:.4f}')
+            return u / x
+        except Exception as e:
+            print('交叉驗算失敗', f.__name__, e)
+    return None
+
+
 out = {}
 dates = []
 for c, (lo, hi) in WANT.items():
@@ -28,6 +46,9 @@ for c, (lo, hi) in WANT.items():
             v, d = f(c)
             if not lo < v < hi:
                 raise ValueError(f'數字異常 {v}')
+            x = cross(c)
+            if x and abs(v - x) / x > 0.02:
+                raise ValueError(f'{v} 與交叉匯率 {x:.4f} 差太多')
             out[c] = round(v, 4)
             dates.append(d or now.date().isoformat())
             break
