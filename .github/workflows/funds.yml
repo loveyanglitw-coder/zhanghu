@@ -1,0 +1,28 @@
+name: 更新基金名稱清單
+on:
+  schedule:
+    - cron: '23 0 * * 1'   # 每週一 台灣時間 8:23
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/fetch_funds.py', '.github/workflows/funds.yml']
+permissions:
+  contents: write
+concurrency:
+  group: funds
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/fetch_funds.py
+      - name: 提交
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/funds.json
+          git diff --cached --quiet || (git commit -m "更新基金名稱清單" && git pull --rebase && git push)
