@@ -266,7 +266,7 @@ const fxMV=h=>h.asset==='fx'?Math.round((+h.shares||0)*rate(h.code)):gMV(h)?Math
 const fmtC=(n,c)=>{if(!c||c==='TWD')return fmt(n);const v=Math.round((+n||0)*(c==='JPY'?1:100))/(c==='JPY'?1:100);return (v<0?'−':'')+CURS[c].s+Math.abs(v).toLocaleString('zh-TW',{maximumFractionDigits:c==='JPY'?0:2})};
 const fsh=n=>(+n||0).toLocaleString('zh-TW',{maximumFractionDigits:3});
 const mlabel=m=>{const[y,mo]=m.split('-');return y+' 年 '+(+mo)+' 月（民國 '+(y-1911)+' 年）'};
-const AS={stock:{n:'股票',q:'股數',p:'成交價',u:'股'},fx:{n:'外幣',q:'外幣金額',p:'匯率',u:''},gold:{n:'黃金',q:'克數',p:'每克價格',u:'公克'}};
+const AS={stock:{n:'股票',q:'股數',p:'成交價',u:'股'},fx:{n:'外幣',q:'外幣金額',p:'匯率',u:''},gold:{n:'黃金',q:'克數',p:'每克價格',u:'公克'},fund:{n:'基金',q:'單位數',p:'淨值',u:'單位'}};
 const FXN={USD:'美金',JPY:'日圓',EUR:'歐元',CNY:'人民幣',AUD:'澳幣',HKD:'港幣',GBP:'英鎊',CAD:'加幣',NZD:'紐幣',SGD:'新加坡幣',ZAR:'南非幣',CHF:'瑞士法郎'};
 const FXO=['USD','JPY','CNY'];
 /* 上市櫃代號對照表（取自穩穩存 market.json，2026-11-27） */
@@ -317,7 +317,7 @@ function holdings(skip,upto){const H={};if(!skip&&!upto){RP={};RPt=T}const l=T.s
 const heldOf=aid=>holdings().filter(h=>h.aid===aid&&h.shares>0);
 const stockCost=aid=>heldOf(aid).reduce((s,h)=>s+h.cost,0);
 const hkey=h=>h.aid+'|'+h.asset+'|'+h.code;
-const hname=h=>h.asset==='gold'?(h.name||'黃金'):h.asset==='fx'?(FXN[h.code]||h.name||h.code)+'（'+h.code+'）':h.code+' '+(h.name||'');
+const hname=h=>h.asset==='fund'?(h.name||h.code):h.asset==='gold'?(h.name||'黃金'):h.asset==='fx'?(FXN[h.code]||h.name||h.code)+'（'+h.code+'）':h.code+' '+(h.name||'');
 const names=()=>{const m={};for(const t of T)if(t.code&&t.sname)m[t.code]=t.sname;return m};
 
 function txRow(t,rel){
@@ -326,17 +326,17 @@ function txRow(t,rel){
     if(t.toBook){title='轉帳到「'+(bname(t.toBook)||t.toBookName||'其他帳本')+'」';sub=aname(t.account)+' → '+(bname(t.toBook)||t.toBookName||'')+'・'+(t.toAcctName||'');cls='out';sign='−'}
     else if(t.fromBook){title='從「'+(bname(t.fromBook)||t.fromBookName||'其他帳本')+'」轉入';sub=(bname(t.fromBook)||t.fromBookName||'')+'・'+(t.fromAcctName||'')+' → '+aname(t.toAccount);cls='in';sign='+'}
     if(rel){if(rel===t.toAccount){cls='in';sign='+'}else{cls='out';sign='−'}}}
-  else if(k==='buy'||k==='sell'){const b=k==='buy';cls=b?'out':'in';sign=b?'−':'+';const as=asOf(t);title=(b?'買進 ':'賣出 ')+(as==='gold'?(t.sname||'黃金'):as==='fx'?(FXN[t.code]||t.sname||t.code):t.code+' '+(t.sname||''));
-    sub=aname(t.account)+'・'+fsh(t.shares)+' '+unitOf(as,t.code)+' @ '+fsh(t.price);bg=as==='gold'?'#b8860b':as==='fx'?'#0a8f8f':b?'#1f6feb':'#c28a00';ic=as==='gold'?'金':as==='fx'?'匯':b?'買':'賣';if(!b){const g=rpOf(t.id);if(g!==undefined){const r=Math.round(g);pl=`<span class="pl ${r>0?'up':r<0?'dn':''}">${r>0?'獲利 +':r<0?'虧損 −':'損益 '}${esc(fmt(Math.abs(r)))}</span>`}}}
-  else{cls=k==='in'?'in':'out';sign=k==='in'?'+':'−';title=t.cat||'未分類';if(t.code)title+=' '+t.code+' '+(t.sname||'');sub=aname(t.account);ic=(t.cat||'未').slice(0,1)}
+  else if(k==='buy'||k==='sell'){const b=k==='buy';cls=b?'out':'in';sign=b?'−':'+';const as=asOf(t);title=(b?'買進 ':'賣出 ')+(as==='fund'?(t.sname||t.code):as==='gold'?(t.sname||'黃金'):as==='fx'?(FXN[t.code]||t.sname||t.code):t.code+' '+(t.sname||''));
+    sub=aname(t.account)+'・'+fsh(t.shares)+' '+unitOf(as,t.code)+' @ '+fsh(t.price);bg=as==='fund'?'#7a4fb5':as==='gold'?'#b8860b':as==='fx'?'#0a8f8f':b?'#1f6feb':'#c28a00';ic=as==='fund'?'基':as==='gold'?'金':as==='fx'?'匯':b?'買':'賣';if(!b){const g=rpOf(t.id);if(g!==undefined){const r=Math.round(g);pl=`<span class="pl ${r>0?'up':r<0?'dn':''}">${r>0?'獲利 +':r<0?'虧損 −':'損益 '}${esc(fmt(Math.abs(r)))}</span>`}}}
+  else{cls=k==='in'?'in':'out';sign=k==='in'?'+':'−';title=t.cat||'未分類';if(t.code)title=t.asset==='fund'?'基金配息 '+(t.sname||t.code):title+' '+t.code+' '+(t.sname||'');sub=aname(t.account);ic=(t.cat||'未').slice(0,1)}
   return `<div class="row" data-tx="${esc(t.id)}"><div class="ico" style="background:${esc(bg)}">${esc(ic)}</div>
   <div class="mid"><b>${esc(t.note?title+'・'+t.note:title)}</b><span>${esc(sub)}</span></div>
   <div class="amt num ${cls}">${sign}${esc((k==='xfer'&&((rel&&rel===t.toAccount)||t.fromBook)&&t.toAmount!=null&&t.toAmount!==''?fmtC(t.toAmount,curOf(t.toAccount)):fmtC(t.amount,t.fromBook?curOf(t.toAccount):curOf(t.account))).replace('−',''))}${pl}</div></div>`}
 
 function holdRows(list){return list.map(h=>{const avg=h.shares>0?fsh(Math.round(h.cost/h.shares*(h.asset==='fx'?10000:100))/(h.asset==='fx'?10000:100)):'';
   return `<div class="hold" data-hold="${esc(hkey(h))}"><b>${esc(hname(h))}${h.shares<=0?'（已賣出）':''}</b><b class="r num">${esc((h.asset==='fx'&&h.shares>0)||gMV(h)?fmt(fxMV(h)):fmtC(h.cost,curOf(h.aid)))}</b>
-  <span>${esc(aname(h.aid))}・${esc(fsh(h.shares))} ${esc(unitOf(h.asset,h.code))}${avg?'・'+(h.asset==='fx'?'平均匯率 ':'均價 ')+esc(avg):''}</span><span class="r">${h.asset==='stock'?'累計股利 <span class="num">'+esc(fmt(h.div))+'</span>':(h.asset==='fx'&&h.shares>0)||gMV(h)?(()=>{const g=Math.round(fxMV(h)-h.cost);return '成本 <span class="num">'+esc(fmt(h.cost))+'</span>・'+(h.asset==='fx'?'匯差':'損益')+' <span class="num '+(g>0?'in':g<0?'out':'')+'">'+(g>0?'+':'')+esc(fmt(g))+'</span>'})():''}</span></div>`}).join('')}
-function invSections(H){return ['stock','fx','gold'].map(a=>{const l=H.filter(h=>h.asset===a);if(!l.length)return'';const c=l.reduce((s,h)=>s+fxMV(h),0);
+  <span>${esc(aname(h.aid))}・${esc(fsh(h.shares))} ${esc(unitOf(h.asset,h.code))}${avg?'・'+(h.asset==='fx'?'平均匯率 ':'均價 ')+esc(avg):''}</span><span class="r">${h.asset==='stock'||h.asset==='fund'?(h.asset==='fund'?'累計配息 ':'累計股利 ')+'<span class="num">'+esc(fmt(h.div))+'</span>':(h.asset==='fx'&&h.shares>0)||gMV(h)?(()=>{const g=Math.round(fxMV(h)-h.cost);return '成本 <span class="num">'+esc(fmt(h.cost))+'</span>・'+(h.asset==='fx'?'匯差':'損益')+' <span class="num '+(g>0?'in':g<0?'out':'')+'">'+(g>0?'+':'')+esc(fmt(g))+'</span>'})():''}</span></div>`}).join('')}
+function invSections(H){return ['stock','fund','fx','gold'].map(a=>{const l=H.filter(h=>h.asset===a);if(!l.length)return'';const c=l.reduce((s,h)=>s+fxMV(h),0);
   return `<div class="day"><span>${a==='stock'?'存股':AS[a].n+(a==='fx'?'（市值，匯率 '+(FXR?.date||'')+'）':a==='gold'&&GOLDP?.buy?'（市值，'+goldSrc()+' '+fsh(GOLDP.buy)+'/克・'+(GOLDP.date||'')+'）':'')}</span><span class="num">${esc(fmt(c))}</span></div><div class="card">${holdRows(l)}</div>`}).join('')}
 
 const PAL=['#0f6e56','#a86b14','#2f5fa8','#9b5a8c','#6f9a3a','#c0504d'];
@@ -344,7 +344,7 @@ function pieCard(){
   const tab=st.pie||'asset';let items=[],label='',total=0,note='';
   if(tab==='asset'){for(const a of live()){const b=balTW(a.id);items.push({n:a.name+'（現金）',v:b})}
     const H=holdings().filter(h=>h.shares>0&&acct(h.aid)&&!acct(h.aid).archived);
-    for(const k of['stock','fx','gold']){const v=H.filter(h=>h.asset===k).reduce((s,h)=>s+fxMV(h),0);if(v)items.push({n:k==='stock'?'存股':AS[k].n,v})}
+    for(const k of['stock','fund','fx','gold']){const v=H.filter(h=>h.asset===k).reduce((s,h)=>s+fxMV(h),0);if(v)items.push({n:k==='stock'?'存股':AS[k].n,v})}
     label='總資產';total=items.reduce((s,x)=>s+x.v,0)}
   else if(tab==='inv'){items=holdings().filter(h=>h.shares>0).map(h=>({n:hname(h),v:h.cost}));label='投資成本';total=items.reduce((s,x)=>s+x.v,0)}
   else{const m={};for(const h of holdings()){const k=hname(h);m[k]=(m[k]||0)+h.real+h.div}items=Object.entries(m).map(([n,v])=>({n,v}));label='累計獲利';total=items.reduce((s,x)=>s+x.v,0);
@@ -560,16 +560,17 @@ function drawTx(){
      :`<div class="ac"><input id="f-code" value="${esc(F.code)}" placeholder="代號或名稱，例如 0056、高股息、7203.T、トヨタ" autocomplete="off" role="combobox" aria-controls="acl"><div class="acl" id="acl" role="listbox"></div></div>`;
    else codeIn=`<select id="f-code"><option value="">選擇${M.n}</option>${held.map(h=>`<option value="${esc(h.code)}" ${h.code===F.code?'selected':''}>${esc(hname(h)+(s==='sell'?'（'+fsh(h.shares)+' '+unitOf(as,h.code)+'）':''))}</option>`).join('')}${F.code&&!held.some(h=>h.code===F.code)?`<option value="${esc(F.code)}" selected>${esc(F.code+' '+F.sname)}</option>`:''}</select>`;
    const goldSel=as==='gold'&&s==='sell'?`<label class="f" for="f-code">黃金</label><select id="f-code">${held.map(h=>`<option value="${esc(h.code)}" ${h.code===F.code?'selected':''}>${esc(hname(h)+'（'+fsh(h.shares)+' 公克）')}</option>`).join('')||'<option value="">沒有黃金庫存</option>'}</select>`:'';
-   body=`<div class="seg sm"><button data-asset="stock" class="${as==='stock'?'on':''}">股票</button><button data-asset="fx" class="${as==='fx'?'on':''}">外幣</button><button data-asset="gold" class="${as==='gold'?'on':''}">黃金</button></div>
-   <div class="seg sm"><button data-sub="buy" class="${s==='buy'?'on':''}">買進</button><button data-sub="sell" class="${s==='sell'?'on':''}">賣出</button>${as==='stock'?`<button data-sub="div" class="${s==='div'?'on':''}">股利入帳</button>`:''}</div>
+   body=`<div class="seg sm"><button data-asset="stock" class="${as==='stock'?'on':''}">股票</button><button data-asset="fx" class="${as==='fx'?'on':''}">外幣</button><button data-asset="gold" class="${as==='gold'?'on':''}">黃金</button><button data-asset="fund" class="${as==='fund'?'on':''}">基金</button></div>
+   <div class="seg sm"><button data-sub="buy" class="${s==='buy'?'on':''}">買進</button><button data-sub="sell" class="${s==='sell'?'on':''}">賣出</button>${as==='stock'||as==='fund'?`<button data-sub="div" class="${s==='div'?'on':''}">${as==='fund'?'配息入帳':'股利入帳'}</button>`:''}</div>
    <label class="f" for="f-acc">${s==='buy'?'扣款帳戶':'入帳帳戶'}</label><select id="f-acc" data-reacc="1">${opt(F.account)}</select>
-   ${as==='gold'?(s==='buy'?`<label class="f" for="f-sname">名稱</label><input id="f-sname" value="${esc(F.sname||'黃金')}" placeholder="例如 黃金存摺">`:goldSel)
+   ${as==='fund'?(s==='buy'?`<label class="f" for="f-code">基金名稱</label><input id="f-code" list="fundl" value="${esc(F.code)}" placeholder="例如 安聯台灣科技基金" maxlength="30" autocomplete="off"><datalist id="fundl">${[...new Set(holdings(F.id).filter(h=>h.asset==='fund').map(h=>h.code))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist><p class="note">加碼同一檔基金請用同樣的名稱（輸入時會出現選項），庫存才會合在一起。</p>`:`<label class="f" for="f-code">基金</label>${codeIn}`)
+     :as==='gold'?(s==='buy'?`<label class="f" for="f-sname">名稱</label><input id="f-sname" value="${esc(F.sname||'黃金')}" placeholder="例如 黃金存摺">`:goldSel)
      :as==='fx'?`<label class="f" for="f-code">幣別</label>${codeIn}`
      :s==='buy'?`<label class="f" for="f-code">股票（輸入代號或名稱搜尋）</label>${codeIn}<label class="f" for="f-sname">名稱</label><input id="f-sname" value="${esc(F.sname)}" placeholder="選股票後自動帶入">`
      :`<div class="two"><div><label class="f" for="f-code">股票代號</label>${codeIn}</div><div><label class="f" for="f-sname">名稱</label><input id="f-sname" value="${esc(F.sname)}" readonly></div></div>`}
-   ${s!=='div'?`<div class="two"><div><label class="f" for="f-sh">${M.q}${unit?'（'+esc(unit)+'）':''}</label><input id="f-sh" class="num" inputmode="decimal" value="${esc(F.shares)}" placeholder="0"></div><div><label class="f" for="f-pr">${M.p}</label><input id="f-pr" class="num" inputmode="decimal" value="${esc(F.price)}" placeholder="0"></div></div>`:''}
+   ${s!=='div'?`<div class="two"><div><label class="f" for="f-sh">${M.q}${unit&&as!=='fund'?'（'+esc(unit)+'）':''}</label><input id="f-sh" class="num" inputmode="decimal" value="${esc(F.shares)}" placeholder="0"></div><div><label class="f" for="f-pr">${M.p}</label><input id="f-pr" class="num" inputmode="decimal" value="${esc(F.price)}" placeholder="0"></div></div>`:''}
    ${as==='fx'&&s!=='div'?'<p class="note" id="fxh">外幣金額、匯率、台幣金額填任兩個，第三個自動算出</p>':''}
-   <label class="f" for="f-amt">${as==='fx'?(s==='buy'?'台幣扣款金額':'台幣入帳金額'):s==='buy'?CURS[curOf(F.account)].n+'扣款金額（可改成含手續費的實際金額）':s==='sell'?CURS[curOf(F.account)].n+'入帳金額（可改成扣稅費後的實際金額）':'股利金額'+(curOf(F.account)!=='TWD'?'（'+CURS[curOf(F.account)].n+'）':'')}</label><input id="f-amt" class="amtin num" inputmode="decimal" placeholder="0" value="${esc(F.amount)}">
+   <label class="f" for="f-amt">${as==='fx'?(s==='buy'?'台幣扣款金額':'台幣入帳金額'):s==='buy'?CURS[curOf(F.account)].n+'扣款金額（可改成含手續費的實際金額）':s==='sell'?CURS[curOf(F.account)].n+'入帳金額（可改成扣稅費後的實際金額）':(as==='fund'?'配息金額':'股利金額')+(curOf(F.account)!=='TWD'?'（'+CURS[curOf(F.account)].n+'）':'')}</label><input id="f-amt" class="amtin num" inputmode="decimal" placeholder="0" value="${esc(F.amount)}">
    ${!held.length&&s!=='buy'?`<p class="note">這個帳戶目前沒有${M.n}庫存，先記一筆買進。</p>`:''}`}
   else body=`<label class="f" for="f-amt">金額${curOf(F.account)!=='TWD'?'（'+CURS[curOf(F.account)].n+'）':''}${k==='out'&&calcOn()?'<span class="note" style="margin:0 0 0 6px">點一下開小算盤</span>':''}</label><input id="f-amt" class="amtin num" ${k==='out'&&calcOn()?'readonly data-calc="1" inputmode="none"':'inputmode="decimal"'} placeholder="0" value="${esc(F.amount)}">
    <label class="f">分類</label><div class="chips">${cats.map(c=>`<button class="chip ${F.cat===c?'on':''}" data-cat="${esc(c)}">${esc(c)}${(S.catAcct||{})[c]&&acct(S.catAcct[c])?`<small class="cb">${esc(acct(S.catAcct[c]).name)}</small>`:''}</button>`).join('')}</div>
@@ -620,12 +621,12 @@ function holdSheet(key){st.hk=key;const h=holdings().find(x=>hkey(x)===key);if(!
   const u=unitOf(asset,code),fx=asset==='fx';const avg=h.shares>0?fsh(Math.round(h.cost/h.shares*(fx?10000:100))/(fx?10000:100)):'—';
   const nb=l.filter(t=>t.kind==='buy').length,ns=l.filter(t=>t.kind==='sell').length,nd=l.filter(t=>t.kind==='in').length;
   open(`<h3>${esc(hname(h))}<button class="ib" data-act="close" aria-label="關閉">×</button></h3>
-  <p class="note" style="margin-top:-8px">${esc(aname(aid))}・買進 ${nb} 筆、賣出 ${ns} 筆${asset==='stock'?'、股利 '+nd+' 筆':''}</p>
+  <p class="note" style="margin-top:-8px">${esc(aname(aid))}・買進 ${nb} 筆、賣出 ${ns} 筆${asset==='stock'||asset==='fund'?'、'+(asset==='fund'?'配息':'股利')+' '+nd+' 筆':''}</p>
   <div class="hstat"><div><span>目前持有</span><b class="num">${esc(fsh(h.shares))}</b> ${esc(u)}</div><div><span>持有成本</span><b class="num">${esc(fmt(h.cost))}</b></div>
-   <div><span>${fx?'平均匯率':'均價'}</span><b class="num">${esc(avg)}</b></div><div><span>${asset==='stock'?'累計股利':'已實現損益'}</span><b class="num">${esc(fmt(asset==='stock'?h.div:h.real))}</b></div>
+   <div><span>${fx?'平均匯率':'均價'}</span><b class="num">${esc(avg)}</b></div><div><span>${asset==='stock'||asset==='fund'?(asset==='fund'?'累計配息':'累計股利'):'已實現損益'}</span><b class="num">${esc(fmt(asset==='stock'||asset==='fund'?h.div:h.real))}</b></div>
    ${gMV(h)?(()=>{const v=fxMV(h),g=Math.round(v-h.cost);return `<div><span>市值（${goldSrc()} ${esc(fsh(GOLDP.buy))}/克）</span><b class="num">${esc(fmt(v))}</b></div><div><span>未實現損益</span><b class="num ${g<0?'out':g>0?'in':''}">${g>0?'+':''}${esc(fmt(g))}</b></div><div style="grid-column:1/-1"><span>牌價時間</span><b>${esc((GOLDP.date||'')+' '+(GOLDP.time||''))}</b></div>`})():''}
-   ${asset==='stock'?`<div style="grid-column:1/-1"><span>賣出已實現損益（依平均成本）</span><b class="num ${h.real<0?'out':h.real>0?'in':''}">${esc(fmt(h.real))}</b></div>`:''}</div>
-  <div class="hacts"><button class="btn" data-hnew="buy">＋ 買進</button>${h.shares>0?'<button class="btn ghost" data-hnew="sell">賣出</button>':''}${asset==='stock'?'<button class="btn ghost" data-hnew="div">股利入帳</button>':''}</div>
+   ${asset==='stock'||asset==='fund'?`<div style="grid-column:1/-1"><span>賣出已實現損益（依平均成本）</span><b class="num ${h.real<0?'out':h.real>0?'in':''}">${esc(fmt(h.real))}</b></div>`:''}</div>
+  <div class="hacts"><button class="btn" data-hnew="buy">＋ 買進</button>${h.shares>0?'<button class="btn ghost" data-hnew="sell">賣出</button>':''}${asset==='stock'||asset==='fund'?'<button class="btn ghost" data-hnew="div">'+(asset==='fund'?'配息入帳':'股利入帳')+'</button>':''}</div>
   <div class="day"><span>交易紀錄</span><span>點一筆可以修改</span></div>
   <div class="card">${l.length?l.map(t=>txRow(t)).join(''):'<div class="empty">沒有紀錄</div>'}</div>`)}
 function confirmBox(msg,ok,label){st.ok=ok;open(`<h3>確認</h3><p>${esc(msg)}</p><div class="acts"><button class="btn ghost" data-act="close">取消</button><button class="btn warn" data-act="ok">${esc(label||'確定刪除')}</button></div>`)}
@@ -650,9 +651,9 @@ async function saveTx(){readTx();const amt=num(F.amount);
     const m={kind:'xfer',account:F.account,toAccount:F.toAccount,amount:amt,date:d.date,note:d.note,at:d.at,fromBook:bid,fromBookName:book()?.name||'',fromAcctName:aname(F.account)};if(d.toAmount!=null)m.toAmount=d.toAmount;
     st.lastAcct=F.account;close();await w(async()=>{await ref.set(d);if(old?.toBook&&old.toBook!==tb)await db.collection(ROOT+'books/'+old.toBook+'/txns').doc(id).delete();await db.collection(ROOT+'books/'+tb+'/txns').doc(id).set(m)},F.id?'已更新（兩本帳本都改了）':'已轉帳到「'+bname(tb)+'」');return}
   if(F.kind==='xfer'){if(!F.toAccount)return toast('請選擇轉入帳戶');if(F.toAccount===F.account)return toast('轉出和轉入不能是同一個帳戶');d.kind='xfer';d.toAccount=F.toAccount;if(curOf(F.account)!==curOf(F.toAccount)){const ta=num(F.toAmount);if(!(ta>0))return toast('請輸入轉入金額');d.toAmount=ta}}
-  else if(F.kind==='stock'){const as=F.asset||'stock';let code=as==='gold'?(String(F.code||'').trim()||'GOLD'):String(F.code||'').trim().toUpperCase().slice(0,12);
-    if(as==='stock'&&code&&!TW[code]&&!names()[code]){const hit=Object.entries({...TW,...names()}).find(([c,n])=>n===String(F.code).trim());if(hit){code=hit[0];F.sname=hit[1]}}if(!code)return toast(as==='fx'?'請輸入幣別':'請輸入股票代號');
-    d.asset=as;d.code=code;d.sname=as==='fx'?(FXN[code]||code):String(F.sname||'').trim().slice(0,30)||(as==='gold'?'黃金':twName(code))||'';
+  else if(F.kind==='stock'){const as=F.asset||'stock';let code=as==='fund'?String(F.code||'').trim().replace(/\s+/g,' ').slice(0,30):as==='gold'?(String(F.code||'').trim()||'GOLD'):String(F.code||'').trim().toUpperCase().slice(0,12);
+    if(as==='stock'&&code&&!TW[code]&&!names()[code]){const hit=Object.entries({...TW,...names()}).find(([c,n])=>n===String(F.code).trim());if(hit){code=hit[0];F.sname=hit[1]}}if(!code)return toast(as==='fx'?'請輸入幣別':as==='fund'?'請輸入基金名稱':'請輸入股票代號');
+    d.asset=as;d.code=code;d.sname=as==='fx'?(FXN[code]||code):as==='fund'?code:String(F.sname||'').trim().slice(0,30)||(as==='gold'?'黃金':twName(code))||'';
     if(F.sub==='div'){d.kind='in';d.cat='股利'}
     else{const sh=num(F.shares),pr=num(F.price);const M=AS[as];if(!(sh>0))return toast('請輸入'+M.q);if(!(pr>=0))return toast('請輸入'+M.p);d.shares=sh;d.price=pr;d.kind=F.sub;
       if(F.sub==='sell'){const h=holdings(F.id).find(h=>h.aid===F.account&&h.asset===as&&h.code===code);if(!h||h.shares+1e-9<sh)return toast('庫存只有 '+fsh(h?.shares||0)+' '+unitOf(as,code)+'，不能賣超過')}}}
@@ -757,8 +758,8 @@ function ledgerSheets(){const KN={in:'收入',out:'支出',xfer:'轉帳',buy:'�
   const l=T.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0));
   const tx=[['日期','類型','帳戶','分類／項目','收入','支出','轉帳金額','轉入帳戶','數量','單價','賣出損益','備註']];
   for(const t of l){const k=t.kind,v=+t.amount||0,as=t.code?asOf(t):'';let item=t.cat||'';
-    if(k==='buy'||k==='sell')item=(AS[as]?.n||'')+' '+(as==='gold'?(t.sname||'黃金'):as==='fx'?(FXN[t.code]||t.sname||t.code):(t.code+' '+(t.sname||''))).trim();
-    else if(t.code)item+=' '+t.code+' '+(t.sname||'');
+    if(k==='buy'||k==='sell')item=(AS[as]?.n||'')+' '+(as==='fund'?(t.sname||t.code):as==='gold'?(t.sname||'黃金'):as==='fx'?(FXN[t.code]||t.sname||t.code):(t.code+' '+(t.sname||''))).trim();
+    else if(t.code)item+=' '+(as==='fund'?(t.sname||t.code):t.code+' '+(t.sname||''));
     const g=k==='sell'?rpOf(t.id):undefined;
     tx.push([t.date||'',KN[k]||k||'',aname(t.account),item.trim(),k==='in'||k==='sell'?v:'',k==='out'||k==='buy'?v:'',k==='xfer'?v:'',k==='xfer'?aname(t.toAccount):'',t.shares!=null&&t.shares!==''?+t.shares:'',t.price!=null&&t.price!==''?+t.price:'',g!==undefined?Math.round(g):'',t.note||''])}
   const ac=[['帳戶','銀行／說明','期初餘額','目前現金餘額','投資成本','狀態']];
