@@ -1,0 +1,12 @@
+name: 測試基金資料來源
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/probe_funds.py', '.github/workflows/probe.yml']
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/probe_funds.py
