@@ -7,6 +7,8 @@
 
 備忘錄：存在 `ledger/{uid}/memos`（個人版 `ledgerMe/{uid}/memos`），`book` 為空表示所有帳本都看得到。
 
+基金名稱清單：GitHub Actions（`.github/workflows/funds.yml`）每週一抓國內投信基金（投信投顧公會每日淨值 CSV，排除上市 ETF）和境外基金（集保結算所 OpenAPI 3-2）的名稱與計價幣別，寫到 `data/funds.json`，給記一筆的基金名稱搜尋用。
+
 黃金市值：GitHub Actions（`.github/workflows/gold.yml`）週一到週五 9:41、13:41、16:41 先試臺灣銀行「黃金存摺 1 公克」牌價；台銀會擋 GitHub 主機（Challenge Validation），擋住時改用國際金價（XAU/USD × 美元匯率 ÷ 31.1035）換算每公克並打 99 折（貼近台銀回售價），寫到 `data/gold.json`。App 用「克數 × 每克價格（台銀時用本行買進價）」算黃金市值與未實現損益，並標示價格來源。
 
 Firebase 設定在 `firebase-config.js`（專案 xinglv-trip，與旅遊規劃 App 共用）。修改 `index.html` 後執行 `./build.sh` 產生個人版 `me/`。
